@@ -166,7 +166,7 @@ CSV columns compare stored and experimental track counts. Short tracks contain a
 
 ### Research credit
 
-**Jorge and Brian Herreño Jiménez** co-developed the underlying research in [Hecho Pattern (Echo Pattern TE)](https://github.com/TabErrans/echo_pattern_TE). Jorge also contributes to Sense2Data. The original research continues independently under GPL-3.0. S2D adapts the R function `echo_pattern()` in Python. The separate continuity experiment draws on `track_all_ids()` from version 1.1 and uses its own normalization and scoring. Authorization from Jorge for an MPL-2.0 release of a specific Hecho Pattern version remains pending.
+[@George9g](https://github.com/George9g) and [@bHerreno](https://github.com/bHerreno) co-developed the underlying research in [Hecho Pattern (Echo Pattern TE)](https://github.com/TabErrans/echo_pattern_TE). @George9g also contributes to Sense2Data. The original research continues independently under GPL-3.0. S2D adapts the R function `echo_pattern()` in Python. The separate continuity experiment draws on `track_all_ids()` from version 1.1 and uses its own normalization and scoring. Authorization from @George9g for an MPL-2.0 release of a specific Hecho Pattern version remains pending.
 
 ## Linear algebra
 
