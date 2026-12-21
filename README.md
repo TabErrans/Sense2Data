@@ -148,48 +148,69 @@ CSV columns compare stored and experimental track counts. Short tracks contain a
 
 ## Linear algebra
 
+### From frames to keypoints
+
+For one video, let $\mathcal{F}$ be its set of processed frame indices. Each $f\in\mathcal{F}$ has a set $\mathcal{P}_f$ of detected people, possibly empty. In multi-person mode $p\in\mathcal{P}_f$ is the zero-based `person_id` within frame $f$. A separate `track_id` associates detections across frames. The geometry below uses only one pair $(f,p)$ at a time.
+
+The set $\mathcal{K}^{(f,p)}$ contains 133 keypoints. Each $k_{i,\tau}^{(f,p)}$ has coordinates $(x_i,y_i)$ and structural type $\tau\in\mathcal{T}$. S2D uses a global index $i$ from 0 to 132. Its four types are `general/pose`, `face`, `hand_left` and `right_hand`.
+
+The observation matrix $M^{(f,p)}$ has 133 rows and four numeric columns. Row $i$ holds $(x_i,y_i,c_i,w_i)$, where $c_i$ is confidence and $w_i$ is visibility. The `keypoints` view adds names, types and identifiers. Over the whole video its row count is
+
+$$
+N=133\sum_{f\in\mathcal{F}} |\mathcal{P}_f|.
+$$
+
 ### Body-centered coordinates
 
-Choose a body landmark $O$ as the origin and a second landmark $I$ to define one unit of length. For example, use the right shoulder as the origin and the left shoulder as the unit point. A wrist position then describes its displacement from the right shoulder in shoulder widths. Uniformly resizing the image leaves these coordinates unchanged. Foreshortening and camera perspective can still affect the measurements.
+Choose reference keypoints with indices $o,i,j$. In the notation $\chi=(\tau,o,i,j)$, $\tau$ identifies the structural type of the reference points when they share one. S2D accepts global IDs directly, so references can also span types. For a fixed person and frame, write $O=k_o$, $I=k_i$, $J=k_j$ and let $P=(x,y)$ be any keypoint of that person.
 
-For a keypoint $P$, let $d=P-O$. The primary basis vector is $v_i=I-O$ and the scale factor is $s=\sqrt{v_{ix}^2+v_{iy}^2}$. When orientation matters, choose a third landmark $J$ to define the secondary basis vector $v_j=J-O$. Translation makes the full transformation affine. The change of basis applied to $d$ is linear.
+$$
+\mathbf{v}_i=I-O,\qquad \mathbf{v}_j=J-O,\qquad s=\|\mathbf{v}_i\|_2
+$$
 
-**Center and scale** divides both displacement components by the same scale factor. The result is $d/s$. Image axes are preserved, with positive $y$ pointing down.
+Subtract the origin before applying any linear map. The transformed keypoint $\tilde{k}$ has coordinates $(\tilde{x},\tilde{y})$, stored as `u` and `v` in the query result.
 
-**Orthonormal alignment** makes the primary vector horizontal. Write $a=v_i$, $b=v_j$ and $D=a_x b_y-a_y b_x$. For independent vectors, choose the perpendicular direction that places $J$ on the positive side of the second axis.
+$$
+d=(\Delta x,\Delta y)=(x-x_o,y-y_o),\qquad \tilde{k}=A d
+$$
+
+For fixed references the map on displacements is linear. The map from image coordinates is affine. These definitions are independent of how a viewer draws the result.
+
+**Center and scale.** Use only $o$ and $i$. Divide both offsets by $s>0$ to preserve proportions and image orientation, with positive $y$ pointing down.
+
+$$
+(\tilde{x},\tilde{y})=(\Delta x/s,\Delta y/s)
+$$
+
+**Orthonormal alignment.** Let $a=\mathbf{v}_i$, $b=\mathbf{v}_j$ and $D=a_x b_y-a_y b_x$. For $D\ne 0$, orient the perpendicular axis toward the side containing $J$.
 
 $$
 e_1=\frac{a}{s},\qquad e_2=\frac{D}{|D|}\frac{(-a_y,a_x)}{s}
 $$
 
 $$
-u=\frac{d\cdot e_1}{s},\qquad v=\frac{d\cdot e_2}{s}
+\tilde{x}=\frac{d\cdot e_1}{s},\qquad \tilde{y}=\frac{d\cdot e_2}{s}
 $$
 
-This preserves angles and length ratios. The choice of side can reflect the image.
+This preserves angles and length ratios. A negative determinant introduces a reflection.
 
-**General change of basis** expresses the displacement as $d=ua+vb$. The two scalar equations are
-
-$$
-a_x u+b_x v=d_x,\qquad a_y u+b_y v=d_y.
-$$
-
-For a nonzero determinant $D$, Cramer's rule gives
+**General change of basis.** The columns of the basis matrix $M_t$ are $\mathbf{v}_i$ and $\mathbf{v}_j$. Solve $d=\tilde{x}\mathbf{v}_i+\tilde{y}\mathbf{v}_j$ using Cramer's rule for $D\ne 0$.
 
 $$
-u=\frac{d_x b_y-d_y b_x}{D},\qquad v=\frac{a_x d_y-a_y d_x}{D}.
+\tilde{x}=\frac{\Delta x\,v_{j_y}-\Delta y\,v_{j_x}}{D},\qquad
+\tilde{y}=\frac{v_{i_x}\,\Delta y-v_{i_y}\,\Delta x}{D}
 $$
 
-In this system $I$ maps to $(1,0)$ and $J$ maps to $(0,1)$. An oblique basis can change angles and proportions.
+Here $I$ maps to $(1,0)$ and $J$ to $(0,1)$. An oblique basis can change angles and length ratios.
 
-For example, take $O=(10,20)$, $I=(13,24)$, $J=(8,24)$ and $P=(11,28)$. Then $a=(3,4)$, $b=(-2,4)$ and $d=(1,8)=a+b$. The three modes return $(0.2,1.6)$, $(1.4,0.8)$ and $(1,1)$ respectively.
+For example, take $O=(2,1)$, $I=(5,5)$, $J=(1,3)$ and $P=(3,4)$. Then $d=(1,3)$, $s=5$ and $D=10$. The three modes give $(0.2,0.6)$, $(0.6,0.2)$ and $(0.5,0.5)$ respectively.
+
+Run this example on the multi-person database from `reach.mp4` to measure the right wrist relative to the shoulders and right hip.
 
 ```sql
--- Right shoulder (6), left shoulder (5), right hip (12)
-SELECT video, frame, keypoint, u, v, status
+SELECT video, frame, person_id, track_id, keypoint, u, v, status
 FROM s2d_coordinates(6, 5, 12, 'ortho')
-WHERE keypoint = 10
-LIMIT 20;
+WHERE video = 'reach.mp4' AND frame = 10 AND keypoint = 10;
 ```
 
 Use `s2d_coordinates(6,5)` for centering or replace `'ortho'` with `'basis'` for the general system. Check `status` before analysis. Coincident anchors yield `zero_scale` and nearly collinear axes yield `degenerate_basis`. Both produce null coordinates. See the [illustrated guide](docs/S2D-coordinates.pdf) and [SQL implementation](vision/coordinates.sql).
