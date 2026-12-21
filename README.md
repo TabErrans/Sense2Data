@@ -1,18 +1,15 @@
 # Sense2Data · S2D
 
-Sense2Data extrae poses COCO WholeBody de vídeos MP4 y escribe directamente en DuckDB.
-El modo multipersona detecta personas por fotograma y asigna pistas dentro
-de cada vídeo. No hace falta saber cuántas personas aparecen.
+Sense2Data turns MP4 video into queryable motion data. It estimates 133 COCO WholeBody keypoints per pose, writes them directly to DuckDB and builds a local viewer for comparing motion in image and body coordinates.
 
-[Instalación](#instalación-en-linux-x86_64) · [Primera prueba](#primera-prueba) · [Licencia](#licencia)
+![Hopper receives MP4 files, Vision estimates poses, DuckDB stores observations and Studio displays motion](docs/workflow.svg)
 
-## Instalación en Linux x86_64
+[Quick start](#quick-start) · [Tracking experiment](#tracking-experiment) · [Linear algebra](#linear-algebra) · [Vision and R](vision/README.md) · [Licensing](#licensing)
 
-[Inventario de dependencias, descargas y pesos](docs/dependencias.md)
+## Quick start
 
-Requisito en el equipo anfitrión: Podman con permisos de usuario. Ejecuta los
-comandos desde la raíz de este proyecto. La primera instalación necesita acceso
-a Internet. Los modelos y las dependencias se quedan dentro de Podman.
+Run these commands from the repository root on Linux x86_64 with rootless Podman.
+The first installation needs internet access. Python and the inference dependencies run inside the container.
 
 ```sh
 podman --version
@@ -20,45 +17,26 @@ podman --version
 ./procesar.sh --test
 ```
 
-Para instalar solo el modelo de pose usa `./procesar.sh --install`.
-La imagen es `localhost/s2d-vision:cpu`. Los pesos se guardan en los volúmenes
-`s2d-x-test` y `s2d-detector`. Las descargas se comprueban con SHA-256.
-La inferencia se ejecuta en CPU sin red. No requiere instalar Python ni R en el equipo.
+The CPU image is `localhost/s2d-vision:cpu`. Initial downloads include RTMPose-X (~227 MB) and the multi-person detector (~78 MB). Downloads are checked against SHA-256 digests and stored in `s2d-x-test` and `s2d-detector`. See the [dependency inventory](docs/dependencias.md).
 
-## Primera prueba
-
-Coloca los MP4 en `hopper/`. La carpeta se monta en modo de solo lectura.
-Podman aplica etiquetas SELinux privadas a las carpetas montadas con `:Z`.
+Place your own MP4 files in `hopper/`. Check permissions and mask bystanders before processing. Podman mounts the input directory read-only and uses private SELinux labels (`:Z`). Inference runs offline.
 
 ```sh
 ./procesar.sh --multi --limit 40 --png --overlay
 ./estudio.sh --multi
 ```
 
-El comando de procesamiento ejecuta `echo()` en Python dentro de Podman.
-El visor lee `echo_r` desde DuckDB y muestra **Echo r** junto al selector de
-pista. Elige una pista (IP1, IP2…) y avanza con las flechas. El primer fotograma de una
-pista muestra un guion porque aún no hay una pose anterior con la que comparar.
-El coeficiente mide similitud estructural, no probabilidad de identidad.
+Open `output/estudio_multi.html` in Firefox. Use `--no-open` to generate it without launching a browser. The HTML embeds pose data and loads clean PNGs from `output/frames/`. Keep them together. Inputs and outputs are excluded from Git. Treat both as private.
 
-El visor local muestra la pista seleccionada y las cajas de las demás personas.
-Si la pista desaparece, deja un hueco. Los PNG limpios sirven de fondo.
-El HTML contiene datos personales derivados de los vídeos y queda fuera de Git.
+| Studio label | Meaning |
+|---|---|
+| IP | A track within one video. The same color identifies its box and angle curve. A track can change identity. |
+| T | A consecutive period with a constant detection count, including zero. A simultaneous entry and exit can leave the count unchanged. |
+| V | A camera view. Mark the first frame of a new shot to split the displayed curves and start a period. Manual cuts last for the current session. |
 
-### Cómo leer el visor
+Use the arrow keys to step through frames and Space to play. Select a track to inspect it. Missing measurements leave gaps. The **Puntos** control reveals individual markers. Studio omits ear-to-shoulder lines while retaining the anatomical dictionary.
 
-- **IP** identifica una pista dentro del vídeo. El color enlaza su caja y su curva.
-- **T** identifica un periodo con un número constante de detecciones, incluido cero.
-  Si una persona entra y otra sale en el mismo fotograma, el recuento puede permanecer igual.
-- **V** identifica una toma. Usa «Marcar corte de cámara» en el primer fotograma
-  de la nueva toma. El corte inicia otro periodo e interrumpe las curvas durante
-  la sesión. Al recargar el HTML se pierden las marcas manuales.
-
-Prepara y revisa los vídeos antes de colocarlos en `hopper/`. El detector puede
-incluir a personas del fondo. La exclusión de Git de `hopper/` y `output/`
-evita subirlos por accidente, pero los archivos locales conservan imágenes y datos.
-
-## Lote completo y reanudación
+## Full batch and resumption
 
 ```sh
 ./procesar.sh --background --multi --threads 6 --png --overlay
@@ -66,54 +44,32 @@ evita subirlos por accidente, pero los archivos locales conservan imágenes y da
 podman logs -f s2d-lote
 ```
 
-Al terminar, ejecuta de nuevo `./estudio.sh --multi` para actualizar la vista.
-Si interrumpes el lote, repite el comando. Se recuperan los últimos estados
-de seguimiento y se omiten los fotogramas confirmados, incluso si tenían cero
-personas. Los registros de un fotograma se confirman juntos. El contenedor se
-elimina al terminar. Los datos permanecen en `output/`.
+Run `./estudio.sh --multi` again to refresh the snapshot. Repeat the processing command after interruption. The database commits each frame together with its detections, including empty frames. The container is removed when finished. Results remain in `output/`.
 
-| Opción de procesar.sh | Efecto |
+| Processing option | Behavior |
 |---|---|
-| `--help`, `-h` | Imprime la ayuda |
-| `--install [--multi]` | Prepara la imagen y los pesos sin procesar vídeos |
-| `--multi` | Activa el detector y el seguimiento |
-| `--threshold 0.60` | Umbral de puntuación del detector de personas, de 0,05 a 1 |
-| `--max-people 0` | Conserva todas las detecciones admitidas por el detector. Un entero positivo conserva las N de mayor puntuación por fotograma |
-| `--limit 40` | Procesa los primeros 40 fotogramas de cada vídeo. El valor predeterminado 0 incluye todos |
-| `--video archivo.mp4` | Selecciona un archivo. Repetible. Si se omite, procesa todos los MP4 |
-| `--threads 6` | Hilos de PyTorch, 6 por defecto |
-| `--png` | Guarda fotografías en `output/frames/` |
-| `--overlay` | Guarda imágenes anotadas en `output/overlay_multi/` o `output/overlay/` |
-| `--background` | Primera opción para iniciar en segundo plano |
-| `--status` | Muestra las últimas líneas del proceso activo |
-| `--test` | Pruebas sintéticas aisladas |
-| `--check`, `--check --sample` | Valida el lote individual completo y opcionalmente repite una muestra de inferencias |
+| `--help`, `-h` | Print usage |
+| `--install [--multi]` | Prepare the image and weights without processing video |
+| `--multi` | Detect and track people without specifying a count |
+| `--threshold 0.60` | Minimum detector score, allowed range 0.05–1 |
+| `--max-people 0` | Keep all accepted detections. A positive cap keeps the highest scores per frame |
+| `--video clip.mp4` | Select a file by name. Repeat for more files. Default is all MP4s |
+| `--limit 40` | First 40 frames per video. Default 0 processes all frames |
+| `--threads 6` | PyTorch CPU threads, default 6 |
+| `--png` | Save clean frames in `output/frames/` |
+| `--overlay` | Write annotated copies to `output/overlay_multi/` or `output/overlay/` |
+| `--background` | Start detached. Place this option first |
+| `--status` | Inspect the running batch |
+| `--test` | Run isolated synthetic tests |
+| `--check [--sample]` | Validate a finished single-person batch and optionally repeat sampled inference |
 
-El visor se abre en Mozilla Firefox. Admite `--no-open` para generar el HTML sin abrir el navegador.
-Sin `--multi`, los dos comandos conservan el modo de pose única sobre la imagen
-completa, con `output/poses.duckdb` y `output/estudio.html`.
+For example, `./procesar.sh --multi --max-people 4 --threshold 0.70 --video clip.mp4` caps detections at four. A cap can discard real people. Internal batches of four pose crops only control memory. The detector has its own limits. Archive previous outputs and start a fresh batch when changing detector settings or replacing a video under the same name.
 
-### Límite opcional antes de empezar
+Omit `--multi` from installation, processing and Studio commands for a single full-frame pose. This creates `output/poses.duckdb` and `output/estudio.html`.
 
-```sh
-./procesar.sh --multi --max-people 4 --threshold 0.70 --video ejemplo.mp4
-```
+## Query the observations
 
-Utiliza ese límite solo si interesa restringir el coste. Puede descartar personas
-y provocar pérdidas de pista. El grupo interno de cuatro cajas regula la memoria
-de RTMPose. Con siete detecciones procesa cuatro y luego tres. Faster R-CNN
-tiene sus propios límites internos. Para cambiar el umbral o el máximo en un
-vídeo ya iniciado, conserva la base anterior en otra carpeta y comienza un lote
-nuevo. S2D rechaza mezclar configuraciones o cambiar los bytes de un vídeo con
-el mismo nombre.
-
-## DuckDB multipersona
-
-En `output/poses_multi.duckdb`, `frame_index` contiene una fila por fotograma,
-incluidos los que tienen cero detecciones. `frames` contiene una fila por
-persona y fotograma. `keypoints` ofrece 133 filas por pose. El diccionario y
-las conexiones proceden del modelo. La macro `s2d_coordinates` aplica los
-cambios de base a cada pista por separado.
+In `output/poses_multi.duckdb`, `frame_index` includes every processed frame. The `frames` table holds one row per detection. The `keypoints` view expands each pose into 133 rows.
 
 ```sql
 SELECT video, min(people), max(people), count(*) AS frames
@@ -123,58 +79,66 @@ SELECT video, frame, person_id, track_id, bbox, bbox_score, echo_r
 FROM frames ORDER BY video, frame, person_id LIMIT 20;
 ```
 
-- `person_id` empieza en 0 y solo ordena detecciones dentro del fotograma.
-- `track_id` empieza en 1 en cada vídeo. Usa siempre el par `video, track_id`.
-- `bbox` contiene los límites izquierdo, superior, derecho e inferior en píxeles.
-- `bbox_score` es la puntuación del detector. `confidence` y `visibility` describen cada punto.
+`person_id` is a zero-based detection index within a frame. Use `(video, track_id)` to follow a track across frames. Track IDs start at one. `bbox` contains left, top, right and bottom pixel coordinates. `bbox_score` describes the detection. Each point has its own confidence and visibility.
 
-## Seguimiento y limitaciones
+## Tracking experiment
 
-Faster R-CNN MobileNet V3 Large 320 FPN de Torchvision detecta personas.
-RTMPose-X estima los 133 puntos por caja. La adaptación de Echo Pattern usa
-el estadístico de Mantel (correlación de Pearson entre distancias euclídeas
-internas) sobre puntos corporales 0–16 con confianza y visibilidad de al menos
-0,30 en ambas poses. No calcula permutaciones ni valores p. Se implementa
-en Python sin importar código R. `echo_r` puede ser NULL para pistas nuevas,
-menos de tres puntos comunes o distancias constantes.
+The default tracker uses Faster R-CNN MobileNet V3 Large 320 FPN and RTMPose-X. It combines overlap loss (45%), predicted center distance (35%) and structural difference (20%) in a one-to-one assignment. Tracks tolerate eight missing frames.
 
-La asociación uno a uno combina 45 % de pérdida de solapamiento, 35 % de
-distancia entre centros con predicción de movimiento y 20 % de diferencia
-estructural. Si falta la correlación, el componente estructural toma un coste
-neutro. Se admiten hasta ocho fotogramas ausentes. Los cruces, las oclusiones
-y poses parecidas pueden intercambiar identificadores. Son pistas temporales
-y no acreditan identidad personal. Estos parámetros iniciales requieren
-evaluación con secuencias anotadas.
+[Echo](vision/echo.py) computes the Pearson correlation between corresponding within-pose distance vectors, the Mantel statistic without a permutation test. It uses body points 0–16 with confidence and visibility of at least 0.30 in both poses. New tracks, fewer than three shared points or constant distances can yield a null `echo_r`. Missing correlations have neutral cost. Echo r measures structural similarity.
 
-### Hecho Pattern y Sense2Data
+Run the [experimental comparison](experiments/continuity.py) after installation. The first command uses synthetic poses. The second requires a closed multi-person database and opens it read-only.
 
-**Jorge y Brian Herreño Jiménez son coautores de la investigación de
-[Hecho Pattern (Echo Pattern TE)](https://github.com/TabErrans/echo_pattern_TE).**
-En ese proyecto independiente de TabErrans desarrollan y evalúan la idea de
-comparar la estructura de los esqueletos para seguir a una persona entre
-fotogramas. Jorge también participa en el desarrollo de Sense2Data.
-La investigación original continúa en paralelo en Hecho Pattern bajo GPL-3.0.
+```sh
+./experiments/compare.sh --test
+./experiments/compare.sh
+```
 
-Para las primeras pruebas de generación de bases DuckDB, S2D incorpora una
-[adaptación experimental en Python](vision/echo.py) de la función en R
-`echo_pattern()` de Hecho Pattern (`echo_pattern_functions.R`). La versión
-de S2D, `echo()`, calcula la similitud estructural (`echo_r`). El seguimiento combina
-ese valor con el movimiento y el solapamiento de las detecciones para asignar
-`track_id`, el identificador de cada pista dentro de un vídeo.
+The experiment keeps a track eligible up to 30 frames after its last detection. It centers each pose on its box and divides by the box diagonal. It compares corresponding points by mean Euclidean distance, falling back to center distance when fewer than three reliable points overlap. A global assignment reuses as many active IDs as possible before creating more.
 
-Sigue pendiente acordar con Jorge la autorización para incorporar una versión
-concreta de Hecho Pattern bajo MPL-2.0.
+CSV columns compare stored and experimental track counts. Short tracks contain at most five observations. Videos with detections are numbered in filename order. A lower count can hide identity switches, particularly across cuts or when one person replaces another. Validate identities against annotated footage before adopting this policy. The experiment leaves the production tracker and stored assignments unchanged.
 
-[Detalles de visión y geometría](vision/README.md) · [Licencias](LICENSING.md).
-Los modelos y dependencias conservan sus licencias respectivas.
+### Research credit
 
-## Licencia
+**Jorge and Brian Herreño Jiménez** co-developed the underlying research in [Hecho Pattern (Echo Pattern TE)](https://github.com/TabErrans/echo_pattern_TE). Jorge also contributes to Sense2Data. The original research continues independently under GPL-3.0. S2D adapts the R function `echo_pattern()` in Python. The separate continuity experiment draws on `track_all_ids()` from version 1.1 and uses its own normalization and scoring. Authorization from Jorge for an MPL-2.0 release of a specific Hecho Pattern version remains pending.
 
-Sense2Data es un proyecto de código abierto con licencia pública
-[GPL-3.0-only](LICENSE). El contrato firmado
-concede una licencia alternativa MPL-2.0 no exclusiva e irrevocable exclusivamente
-a Alignerr, The Client y las filiales de The Client, sin perjuicio de los
-derechos reconocidos a sus usuarios en ese contrato. La concesión no constituye
-una oferta pública bajo MPL-2.0. Otros terceros podrán negociar acuerdos específicos.
-Se respetan los derechos y compromisos anteriores y no se concederán derechos
-exclusivos. Consulta la [política de licencias y procedencia](LICENSING.md).
+## Linear algebra
+
+For each pose choose an origin $O$ and anchors $I,J$. For a point $P$, define $d=P-O$, $a=I-O$, $b=J-O$ and $s=\lVert a\rVert_2$. Translation makes the full coordinate change affine. The map acting on $d$ is linear.
+
+**Center and scale** preserves image orientation and proportions. The result is $d/s$. In image coordinates positive $y$ points down.
+
+**Orthonormal alignment** makes $a$ the horizontal axis. Choose the perpendicular direction that puts $J$ on the positive side of the second axis.
+
+$$
+e_1=\frac{a}{s},\qquad e_2=\operatorname{sign}(\det[a\ b])\frac{(-a_y,a_x)}{s},\qquad
+(u,v)=\frac{(d\cdot e_1,d\cdot e_2)}{s}
+$$
+
+This preserves angles and length ratios. The choice of side can reflect the image.
+
+**General basis** solves $d=ua+vb$ directly. An oblique basis can change angles and proportions.
+
+$$
+\begin{bmatrix}a_x&b_x\\a_y&b_y\end{bmatrix}
+\begin{bmatrix}u\\v\end{bmatrix}
+=\begin{bmatrix}d_x\\d_y\end{bmatrix},
+\qquad
+(u,v)=\frac{(b_y d_x-b_x d_y,\ a_x d_y-a_y d_x)}{a_x b_y-a_y b_x}
+$$
+
+For example, take $O=(10,20)$, $I=(13,24)$, $J=(8,24)$ and $P=(11,28)$. Then $a=(3,4)$, $b=(-2,4)$ and $d=(1,8)=a+b$. The three modes return $(0.2,1.6)$, $(1.4,0.8)$ and $(1,1)$ respectively.
+
+```sql
+-- Right shoulder (6), left shoulder (5), right hip (12)
+SELECT video, frame, keypoint, u, v, status
+FROM s2d_coordinates(6, 5, 12, 'ortho')
+WHERE keypoint = 10
+LIMIT 20;
+```
+
+Use `s2d_coordinates(6,5)` for centering or replace `'ortho'` with `'basis'` for the general system. Check `status` before analysis. Coincident anchors yield `zero_scale` and nearly collinear axes yield `degenerate_basis`. Both produce null coordinates. See the [illustrated guide](docs/S2D-coordinates.pdf) and [SQL implementation](vision/coordinates.sql).
+
+## Licensing
+
+The public license is [GPL-3.0-only](LICENSE). Under the signed agreement, a non-exclusive, irrevocable MPL-2.0 alternative is granted specifically to Alignerr, The Client and The Client’s affiliates, preserving user rights under that agreement. This contractual grant does not offer MPL-2.0 to the public. Other parties may negotiate separate non-exclusive terms. Prior commitments remain in force. No exclusive rights will be granted. Component rights and pending permissions are detailed in [LICENSING.md](LICENSING.md). Dependencies and models retain their own licenses.

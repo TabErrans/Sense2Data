@@ -37,7 +37,7 @@ contractuales anteriores y las licencias ya otorgadas sobre versiones previas.
 |---|---|---|
 | Procesamiento y almacenamiento (`procesar.sh`, `vision/lote.py`, SQL y validación) | Implementación de S2D en Python, shell y DuckDB, GPL-3.0-only | Solo el código cuyos derechos estén acreditados y cubiertos por el acuerdo |
 | Visualización y análisis (`estudio.sh`, visor, dibujo, `R/`, `abrir_s2d.R`) | Código de S2D, GPL-3.0-only | Mismo criterio de titularidad y alcance |
-| Asociación temporal (`vision/echo.py`), integración y pruebas (`vision/multi.py`, `vision/test_multi.py`) | Adaptación en Python de la función de comparación de Hecho Pattern e integración en S2D, GPL-3.0-only en esta distribución | Pendiente de delimitar y autorizar el material de Hecho Pattern. No presentar el seguimiento completo como autorizado bajo MPL-2.0 |
+| Asociación temporal (`vision/echo.py`), integración y pruebas (`vision/multi.py`, `vision/test_multi.py`, `experiments/continuity.py` (prueba de continuidad basada en Hecho Pattern 1.1)) | Adaptación en Python de la función de comparación de Hecho Pattern e integración en S2D, GPL-3.0-only en esta distribución | Pendiente de delimitar y autorizar el material de Hecho Pattern. No presentar el seguimiento completo como autorizado bajo MPL-2.0 |
 | dfMaker | Línea independiente. No se ha identificado una incorporación de su código en esta versión | Ningún componente de dfMaker habilitado aquí por defecto |
 | Bibliotecas, imágenes de contenedor y modelos | Terceros, con sus respectivas licencias | No quedan relicenciados por S2D |
 

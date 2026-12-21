@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="174" viewBox="0 0 920 174" role="img" aria-labelledby="title">
+<title id="title">Hopper MP4 inputs to Vision pose inference to DuckDB to Studio</title>
+<rect width="920" height="174" rx="18" fill="#101c2c"/>
+<g fill="none" stroke="#69849c" stroke-width="2.5"><path d="M183 65h88l-8-8m8 8-8 8m150-8h88l-8-8m8 8-8 8m150-8h88l-8-8m8 8-8 8"/></g>
+<g transform="translate(78 30) scale(4)" shape-rendering="crispEdges">
+<path fill="#6693aa" d="M0 0h18v6h-2v3h-2v2h-3v5h-5v-5H4V9H2V6H0Z"/>
+<path fill="#c6e8ed" d="M0 0h18v3H0zM2 6h12v1H2zM4 8h6v1H4zM6 11h2v5H6z"/>
+<path fill="#263e59" d="M2 1h14v1H2zM13 3h5v3h-2v3h-2v2h-3v5H9v-6h3V8h2V6h-1z"/>
+<path fill="#65e3c3" d="M7 -4h3v3H7zM12 -2h2v2h-2z"/>
+</g>
+<g fill="none" stroke="#65e3c3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M314 46V33h14m34 0h14v13m0 32v13h-14m-34 0h-14V78M324 64l13-10 15 3 12-10m-27 7 3 17 12 1V57m-12 14-9 12m21-11 9 11"/>
+<circle cx="345" cy="43" r="5" fill="#65e3c3"/>
+<path d="M545 42v42a30 10 0 0 0 60 0V42m-60 14a30 10 0 0 0 60 0m-60 14a30 10 0 0 0 60 0" stroke="#ffc974"/>
+<ellipse cx="575" cy="42" rx="30" ry="10" stroke="#ffc974"/>
+<path d="M763 63Q805 9 847 63Q805 117 763 63Z"/><circle cx="805" cy="63" r="15"/><circle cx="805" cy="63" r="5" fill="#65e3c3"/>
+</g>
+<g font-family="DejaVu Sans,sans-serif" text-anchor="middle" fill="#eff6ff" font-size="21" font-weight="bold">
+<text x="115" y="126">Hopper</text><text x="345" y="126">Vision</text><text x="575" y="126">DuckDB</text><text x="805" y="126">Studio</text>
+<g font-size="15" font-weight="normal" fill="#b9cddd"><text x="115" y="150">MP4 input</text><text x="345" y="150">Pose and tracking</text><text x="575" y="150">Frames and points</text><text x="805" y="150">Motion review</text></g></g></svg>

@@ -1,126 +1,77 @@
-# Sense2Data · Visión
+# Sense2Data · Vision
 
-Desde la raíz del proyecto, ejecuta `./vision/probar.sh` con Podman en Linux x86_64.
-La primera construcción necesita red. Para repetir solo la prueba sin conexión ejecuta
+Follow the [installation and batch instructions](../README.md#quick-start) from the project root on Linux x86_64. The scripts use Podman.
+
+## Check the runtime
+
+Run `./vision/probar.sh` to build the image and test export. The first build requires internet access. Repeat the test offline with the following command.
 
 ```sh
 podman run --rm --network none --read-only --cap-drop=all localhost/s2d-vision:cpu
 ```
 
-La imagen ejecuta RTMPose Tiny con pesos aleatorios y una entrada sintética.
-Exporta el modelo a ONNX temporalmente y compara sus dos salidas en PyTorch
-y MMDeploy con ONNX Runtime en CPU (tolerancias absoluta y relativa de 0,0001).
-Verifica la integración, sin medir precisión ni procesar vídeos.
-El contexto de construcción se limita a vision/. El contenedor no monta hopper/.
+The test exports a randomly initialized RTMPose Tiny model to a temporary ONNX file. It compares both outputs from PyTorch and MMDeploy with ONNX Runtime on CPU using absolute and relative tolerances of 0.0001. It checks compatibility using synthetic input. The build context is limited to `vision/` and this test has no access to `hopper/`.
 
-## Del Hopper al visor
+## Preview input video
 
-Ejecuta `./vision/visor.sh` desde la raíz y abre `visor.html` en el navegador.
-Vuelve a ejecutar el comando al cambiar los vídeos. El contenedor monta
-`hopper/` en modo de solo lectura y decodifica todos los fotogramas con OpenCV.
-El HTML usa rutas relativas a los originales. La reproducción depende de los
-códecs del navegador. No se generan copias ni se estiman poses en este paso.
+Run `./vision/visor.sh` and open `visor.html`. Regenerate the page whenever the input set changes. The container reads `hopper/` and decodes each frame with OpenCV. The browser uses relative paths to the original files and needs compatible codecs. This preview skips pose estimation and creates no video copies.
 
-## Puntos en DuckDB
+## Query keypoints
 
-El lote crea la vista persistente `keypoints` en `output/poses.duckdb` con
-`vision/keypoints.sql`. Cada fotograma aporta 133 filas. Los índices empiezan
-en cero. El campo `keypoint_type` agrupa cuerpo y pies (0–22, `general/pose`),
-cara (23–90, `face`), mano izquierda (91–111, `hand_left`) y mano derecha
-(112–132, `right_hand`). Las muñecas corporales 9 y 10 pertenecen a
-`general/pose`. El script de R lee la clasificación directamente de la vista.
+The [keypoints view](keypoints.sql) expands each pose into 133 rows in both database modes. Point IDs start at zero.
+
+| IDs | keypoint_type | Anatomy |
+|---|---|---|
+| 0–22 | `general/pose` | Body and feet, including wrists 9 and 10 |
+| 23–90 | `face` | Facial landmarks |
+| 91–111 | `hand_left` | Left hand |
+| 112–132 | `right_hand` | Right hand |
 
 ```sql
-SELECT keypoint_type, count(*) AS puntos
+SELECT keypoint_type, count(*) AS points
 FROM keypoints
-WHERE video = 'ejemplo.mp4' AND frame = 0
+WHERE video = 'clip.mp4' AND frame = 0
 GROUP BY keypoint_type;
 ```
 
-## Visibilidad y anatomía
+The batch enables `model.head.decoder.decode_visibility`. SimCC produces both confidence and visibility from the same model outputs. Visibility alone cannot establish that a point is in frame or unobstructed. When upgrading an earlier single-person database, a null visibility value can indicate pending work. Resume with `./procesar.sh`.
 
-El lote activa `model.head.decoder.decode_visibility = True` en RTMPose-X.
-`frames.visibility` guarda 133 valores de SimCC por fotograma. La vista
-`keypoints` muestra cada valor junto a `confidence`, `keypoint_name` y `side`.
-SimCC calcula ambas puntuaciones a partir de las mismas salidas del modelo.
-La visibilidad no certifica que el punto esté en el encuadre ni que esté libre
-de oclusiones. Durante la actualización de una base antigua, NULL indica un
-fotograma pendiente. Ejecutar `./procesar.sh` reanuda el cálculo sin modificar
-las coordenadas ni la confianza existentes.
+`keypoint_dictionary` stores the model’s 133 names. Prefixes determine left and right. The nose is labeled center and the 68 numbered facial landmarks have null laterality. The 65 model connections in `skeleton_links` reference the dictionary through `start_keypoint` and `end_keypoint`.
 
-`keypoint_dictionary` contiene los 133 nombres de `model.dataset_meta`.
-La lateralidad se deduce de los prefijos left y right, con center para la nariz
-y NULL para los 68 puntos faciales numerados. `skeleton_links` guarda las 65
-conexiones oficiales. Sus columnas `start_keypoint` y `end_keypoint` referencian
-los índices del diccionario. Los identificadores empiezan en cero.
+## Optional R analysis
 
-## Consultas desde R
-
-Desde la raíz de Sense2Data, carga solo las funciones para consultar una parte
-del lote. Los filtros se aplican en DuckDB antes de transferir filas a R.
+Run from the project root with DBI and duckdb installed in R. The helper queries the single-person database and applies filters in DuckDB before transferring rows. Substitute your filename for `clip.mp4`.
 
 ```r
 source("R/s2d.R")
-video <- "ejemplo.mp4"
-munecas <- leer_s2d(video = video, frame = 0:99,
-                    keypoint_name = c("left_wrist", "right_wrist"))
-manos <- leer_s2d(video = video, keypoint_type = c("hand_left", "right_hand"),
+video <- "clip.mp4"
+wrists <- leer_s2d(video = video, frame = 0:99,
+                   keypoint_name = c("left_wrist", "right_wrist"))
+hands <- leer_s2d(video = video, keypoint_type = c("hand_left", "right_hand"),
                   visibility_min = 0.5, confidence_min = 0.4)
 meta <- anatomia_s2d()
-dibujar_s2d(leer_s2d(video = video, frame = 100), meta$skeleton_links)
+dibujar_s2d(leer_s2d(video = video, frame = 0), meta$skeleton_links)
 ```
 
-Sin filtros se conservan todos los puntos. Un mínimo de visibilidad excluye los
-valores pendientes. Para cargar todas las tablas en Positron sigue disponible
-`source("abrir_s2d.R")`, seguido de `actualizar()` y `ver_pose(100)`.
+Without filters the query retains all points. A minimum visibility excludes pending values. For an interactive session use `source("abrir_s2d.R")`, then `actualizar()` and `ver_pose(0)`.
 
-## Coordenadas locales
+## Local coordinates
 
-`s2d_coordinates(origen, i)` centra y divide por la distancia al punto i.
-Con una tercera referencia, usa `s2d_coordinates(6,5,12,'ortho')` para ejes
-ortonormales o `s2d_coordinates(6,5,12,'basis')` para coeficientes de una base
-oblicua. Los índices se toman de `keypoint_dictionary`. Las columnas `u` y `v`
-son calculadas al consultar. Revisa `status` antes de interpretarlas. Véase
-[la guía en inglés](../docs/S2D-coordinates.pdf).
+The [coordinate macro](coordinates.sql) computes `u` and `v` at query time for each pose. Check `status` before using the results. See the [worked example](../README.md#linear-algebra) and [illustrated PDF](../docs/S2D-coordinates.pdf).
 
-## Validación
+## Validation
 
-- `./procesar.sh --test` ejecuta pruebas aisladas con un vídeo sintético.
-- `./procesar.sh --check` comprueba hashes, dimensiones, marcas de tiempo,
-  cobertura de puntos y conexiones tras cerrar la base.
-- `./procesar.sh --check --sample` también repite la inferencia al principio,
-  mitad y final de cada vídeo. Compara los 133 puntos por fotograma con una
-  tolerancia absoluta de 0,0001. Esta prueba verifica la reproducción del
-  resultado. La precisión anatómica requiere referencias anotadas.
+- `./procesar.sh --test` runs isolated synthetic tests.
+- `./procesar.sh --check` verifies hashes, dimensions, timestamps, point coverage and connections after the single-person database closes.
+- `./procesar.sh --check --sample` repeats inference at the beginning, middle and end of each video. It compares 133 points per frame with absolute tolerance 0.0001. Anatomical accuracy requires annotated references.
+- `./experiments/compare.sh --test` checks track recovery, one-to-one assignment and expiration with synthetic poses. See the [comparison protocol](../README.md#tracking-experiment).
 
-## Estudio de movimiento
+## Motion review
 
-Desde la raíz, ejecuta `./estudio.sh` tras finalizar el lote y abre
-`output/estudio.html` en el navegador. El archivo contiene las coordenadas
-y puntuaciones de los vídeos locales. Trátalo como datos privados. El visor
-carga las fotos de `output/frames/` si están disponibles y no requiere servidor.
-Vuelve a ejecutar el comando cuando cambie la base.
+Run `./estudio.sh` for `output/estudio.html` or `./estudio.sh --multi` for `output/estudio_multi.html`. Each HTML file embeds private coordinates and scores. The viewer loads available images from `output/frames/` without a server. Regenerate the HTML after database changes.
 
-Pulsa espacio para reproducir y las flechas para cambiar de fotograma. Un clic
-selecciona un punto y Mayús + clic cambia el origen. Para ángulos personalizados
-elige A, B y C, con B como vértice. La escala es el ancho de hombros salvo en
-el modo de traslación. La alineación rota la dirección 6 → 5 hacia el eje X.
-La trayectoria muestra las últimas 30 posiciones en la referencia de cada
-fotograma. La visibilidad mínima afecta al dibujo y a la curva, sin alterar DuckDB.
+Use Space to play and the arrow keys to step. Click a point to inspect it or Shift-click to set the origin. Turn on **Puntos** for marker visibility. Select A, B and C for a custom angle with B as the vertex. Except in translation mode, shoulder width defines scale. Alignment rotates the 6 → 5 direction onto the x-axis. Trails use the last 30 positions in each frame’s reference system. The visibility slider affects rendering and curves only.
 
-En modo multipersona, la curva inferior reúne todas las pistas. Cada color
-corresponde a una pista y coincide con su caja. Los tramos separados por
-ausencias no se unen. Durante el lote, vuelve a ejecutar
-`./estudio.sh --multi` para ver una instantánea actualizada. Si están disponibles
-los PNG y la base individual del mismo vídeo, también se puede recorrer la
-parte aún pendiente de seguimiento.
+In multi-person mode each IP track has a matching box and curve color. Gaps interrupt the curve. Periods (T) group consecutive frames with equal detection counts. Mark a new view (V) at a camera cut. These session-only cuts leave stored IDs intact. A snapshot generated during processing may include additional untracked frames when images and single-person results are available.
 
-En el estudio, T identifica periodos consecutivos con el mismo número de
-detecciones, incluso cero. IP indica la pista de seguimiento. Se puede marcar
-un cambio de toma manual en el fotograma inicial de la nueva toma. Es un corte
-visual de sesión que interrumpe las curvas y trayectorias, sin modificar los
-identificadores de la base ni reentrenar el detector.
-
-Para ocultar fotografías en el estudio y omitir vídeos del visor básico, incluye
-un nombre exacto de archivo por línea en `output/solo_pose.txt` y regenera los
-visores. Esto no anonimiza originales, PNG, resultados de pose o copias anteriores.
+To hide photographs in Studio and omit files from the basic preview, add one exact filename per line to `output/solo_pose.txt` and regenerate both viewers. Original files, PNGs, derived data and previous copies remain sensitive.

@@ -38,7 +38,7 @@ em{color:var(--amber);font:600 19px system-ui}#play{background:var(--mint);color
 <div class="row"><button id="play">Reproducir</button><button id="back" aria-label="Anterior">◀</button><button id="next" aria-label="Siguiente">▶</button>
 <input id="scrub" type="range" min="0" aria-label="Fotograma"><input type="number" min="0" id="num" aria-label="Índice de fotograma"><span id="time"></span></div>
 <section><div class="bar"><span id="legend"></span><small id="range"></small></div><div id="tracks" class="row"></div><canvas id="trace" aria-label="Serie temporal de ángulos"></canvas></section>
-<div class="row"><label><input id="photo" type="checkbox" checked> Fotografía</label><label><input id="face" type="checkbox" checked> Cara</label><label><input id="hands" type="checkbox" checked> Manos</label><label><input id="trail" type="checkbox"> Trayectoria · 30 fotogramas</label><label>Visibilidad mínima <input id="vis" type="range" min="0" max="1" step=".05" value="0"> <span id="min"></span></label></div>
+<div class="row"><label><input id="photo" type="checkbox" checked> Fotografía</label><label><input id="points" type="checkbox"> Puntos</label><label><input id="face" type="checkbox" checked> Cara</label><label><input id="hands" type="checkbox" checked> Manos</label><label><input id="trail" type="checkbox"> Trayectoria · 30 fotogramas</label><label>Visibilidad mínima <input id="vis" type="range" min="0" max="1" step=".05" value="0"> <span id="min"></span></label></div>
 <div class="row"><span id="inspect"></span><span id="warn"></span></div>
 <details><summary>Geometría y controles</summary>
 Haz clic en cualquier punto para inspeccionarlo. Mayús + clic lo convierte en origen. Pulsa espacio para reproducir y las flechas para avanzar o retroceder.
@@ -51,7 +51,8 @@ El arco naranja muestra el ángulo interior ABC con vértice en B. La curva repr
 </script>
 <script>
 "use strict";
-const $=id=>document.getElementById(id),{videos,names,links,multi}=JSON.parse($("source").textContent);
+const $=id=>document.getElementById(id),{videos,names,links:rawLinks,multi}=JSON.parse($("source").textContent);
+const links=rawLinks.filter(([a,b])=>!([3,4].includes(Math.min(a,b)) && Math.abs(a-b)===2));
 const mint="#63e2c6",amber="#ffbc69",ink="#e5edf6",muted="#96acbf",grid="#283747";
 const pairs=[[6,8,10],[5,7,9],[8,6,12],[7,5,11],[12,14,16],[11,13,15]];
 const choices=el=>names.forEach((s,i)=>el.add(new Option(i+" · "+s,i)));
@@ -142,10 +143,10 @@ function panel(id,pts,geo,W,H){
    line(a,b,amber,3);line(b,d,amber,3);g.beginPath();g.arc(...b,Math.min(25,len(delta(a,b))*.55,len(delta(d,b))*.55),t,t+z,z<0);g.lineWidth=2;g.strokeStyle=amber;g.stroke()
  }
  screen.forEach((p,k)=>{if(!shown(k))return;
-  dot(p,k<23?4.7:2,"#101a26");dot(p,k<23?3:1.25,tri.includes(k)?amber:colorT($("track").value));
+  if($("points").checked){dot(p,k<23?4.7:2,"#101a26");dot(p,k<23?3:1.25,tri.includes(k)?amber:colorT($("track").value));}
   if(p[0]>=X(x0)&&p[0]<=X(x1)&&p[1]>=Y(y0)&&p[1]<=Y(y1))c.pick.push([p,k])
  });
- if(mask(index,selected))dot(screen[selected],8,"#cf9bff",true);
+ if($("points").checked&&mask(index,selected))dot(screen[selected],8,"#cf9bff",true);
  const [x,y]=proj(right?[0,0]:geo.o);
  for(const [color,width] of [["#0b1119",4],[ink,2]]){line([x-7,y],[x+7,y],color,width);line([x,y-7],[x,y+7],color,width)}
  g.restore()
@@ -302,7 +303,7 @@ $("track").onchange=()=>{stop();segments();if(!entry(index))index=Math.max(0,vid
 $("video").onchange=()=>change(0);$("scrub").oninput=e=>seek(+e.target.value);$("num").onchange=e=>seek(+e.target.value);
 $("speed").onchange=()=>{t0=performance.now();base=clock(index)};
 for(let c of [$("angle"),$("vis"),...abc])c.oninput=recalc;
-for(let id of ["mode","origin","point","face","hands","trail","photo"])$(id).onchange=()=>show(index);
+for(let id of ["mode","origin","point","face","hands","trail","photo","points"])$(id).onchange=()=>show(index);
 $("trace").onclick=e=>seek((e.offsetX-42)/($("trace").clientWidth-55)*(count-1));
 for(let c of [$("left"),$("right")])c.onclick=e=>{
  const hit=c.pick.map(([p,i])=>[len(delta(p,[e.offsetX,e.offsetY])),i]).sort((a,b)=>a[0]-b[0])[0];
