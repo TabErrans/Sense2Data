@@ -1,6 +1,12 @@
 # Sense2Data · S2D
 
-Sense2Data turns MP4 video into queryable motion data. It estimates 133 COCO WholeBody keypoints per pose, writes them directly to DuckDB and builds a local viewer for comparing motion in image and body coordinates.
+Sense2Data (S2D) explores how to turn signals such as video and audio into research datasets. The central question is what we can measure from a recording and how to keep each measurement linked to its source and time.
+
+## First application · Human motion from video
+
+The first release focuses on vision. S2D estimates 133 COCO WholeBody keypoints for each detected person in each video frame and writes the observations directly to DuckDB. Each observation includes image coordinates, confidence and visibility. Tracking links detections across frames.
+
+The dataset keeps the original measurements separate from the choice of coordinate system. For example, researchers can study a wrist movement in image pixels or relative to the shoulders using the same observations. They can change the reference points without running pose estimation again or opening the viewer.
 
 ![Hopper receives MP4 files, Vision estimates poses, DuckDB stores observations and Studio displays motion](docs/workflow.svg)
 
