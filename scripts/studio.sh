@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 image=localhost/s2d-vision:cpu
 suffix=_multi
 open=1
@@ -8,7 +8,7 @@ for flag in "$@"; do
   case "$flag" in
     --multi) suffix=_multi ;;
     --no-open) open=0 ;;
-    --help|-h) echo "Usage: ./studio.sh [--multi] [--no-open]"; exit 0 ;;
+    --help|-h) echo "Usage: ./scripts/studio.sh [--multi] [--no-open]"; exit 0 ;;
     *) echo "Unknown flag: $flag" >&2; exit 2 ;;
   esac
 done

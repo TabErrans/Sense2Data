@@ -38,37 +38,20 @@ The batch enables `model.head.decoder.decode_visibility`. SimCC produces both co
 
 `keypoint_dictionary` stores the model’s 133 names. Prefixes determine left and right. The nose is labeled center and the 68 numbered facial landmarks have null laterality. The 65 model connections in `skeleton_links` reference the dictionary through `start_keypoint` and `end_keypoint`.
 
-## Optional R analysis
-
-Run from the project root with DBI and duckdb installed in R. The helper queries the multi-person database and applies filters in DuckDB before transferring rows. Substitute your filename for `clip.mp4`.
-
-```r
-source("R/s2d.R")
-video <- "clip.mp4"
-wrists <- read_s2d(video = video, frame = 0:99,
-                   keypoint_name = c("left_wrist", "right_wrist"))
-hands <- read_s2d(video = video, keypoint_type = c("hand_left", "right_hand"),
-                  visibility_min = 0.5, confidence_min = 0.4)
-meta <- anatomy_s2d()
-plot_s2d(read_s2d(video = video, frame = 0, track_id = 1), meta$skeleton_links)
-```
-
-Without filters the query retains all points. A minimum visibility excludes pending values. For an interactive session use `source("open_s2d.R")`, then `refresh_s2d()` and `view_pose(0, track_id = 1)`.
-
 ## Local coordinates
 
 The stored `x_tilde` and `y_tilde` use the shoulder midpoint, a single shoulder-width scale and positive Y upward. The [coordinate macro](coordinates.sql) computes `u` and `v` at query time for each pose. Check `status` before using the results. See the [worked example](../README.md#linear-algebra) and [illustrated PDF](../docs/pdf/S2D-coordinates.pdf).
 
 ## Validation
 
-- `./process.sh --test` runs isolated synthetic tests.
-- `./process.sh --check` verifies hashes, dimensions, timestamps, point coverage, Cartesian reconstruction and connections after the multi-person database closes.
-- `./process.sh --check --sample` repeats inference at the beginning, middle and end of each video. It compares 133 points per pose with absolute tolerance 0.0001. Anatomical accuracy requires annotated references.
+- `./scripts/process.sh --test` runs isolated synthetic tests.
+- `./scripts/process.sh --check` verifies hashes, dimensions, timestamps, point coverage, Cartesian reconstruction and connections after the multi-person database closes.
+- `./scripts/process.sh --check --sample` repeats inference at the beginning, middle and end of each video. It compares 133 points per pose with absolute tolerance 0.0001. Anatomical accuracy requires annotated references.
 - `./experiments/compare.sh --test` checks track recovery, one-to-one assignment and expiration with synthetic poses. See the [comparison protocol](../README.md#tracking-experiment).
 
 ## Motion review
 
-Run `./studio.sh` for `output/s2d_studio.html`. The HTML file embeds private coordinates and scores. The viewer loads available images from `output/frames/` without a server. Regenerate the HTML after database changes.
+Run `./scripts/studio.sh` for `output/s2d_studio.html`. The HTML file embeds private coordinates and scores. The viewer loads available images from `output/frames/` without a server. Regenerate the HTML after database changes.
 
 Use Space to play and the arrow keys to step. Click a point to inspect it or Shift-click to set the origin. Turn on **Keypoints** for marker visibility. Select A, B and C for a custom angle with B as the vertex. Except in translation mode, shoulder width defines scale. Alignment rotates the 6 → 5 direction onto the x-axis. Trails use the last 30 positions in each frame’s reference system. The visibility slider affects rendering and curves only.
 

@@ -5,8 +5,7 @@ This Linux x86_64 CPU inventory was checked with Podman 6.2.1, Python 3.10.22 an
 ## Host requirements
 
 - Rootless Podman, a POSIX shell and standard Linux utilities.
-- Firefox for automatic opening. Run `./studio.sh --no-open` to generate the HTML only.
-- R, DBI and duckdb for optional analysis. The installer does not install these on the host.
+- Firefox for automatic opening. Run `./scripts/studio.sh --no-open` to generate the HTML only.
 - Local MP4 files. The repository includes a synthetic clip. Processing downloads no datasets.
 
 ## First installation
@@ -14,7 +13,7 @@ This Linux x86_64 CPU inventory was checked with Podman 6.2.1, Python 3.10.22 an
 1. Docker Hub supplies `docker.io/library/python:3.10-slim-bookworm`.
 2. Debian supplies package indexes, `libgl1`, `libglib2.0-0`, `libgomp1`, `gcc`, `libc6-dev` and dependencies.
 3. pip retrieves packages and build dependencies from PyPI, the [PyTorch CPU index](https://download.pytorch.org/whl/cpu) and [OpenMMLab wheels](https://download.openmmlab.com/mmcv/dist/cpu/torch2.1.0/index.html). See the [Containerfile](../../vision/Containerfile).
-4. [The installer](../../process.sh) downloads missing weights into separate volumes.
+4. [The installer](../../scripts/process.sh) downloads missing weights into separate volumes.
 
 | Model | Used for | Approximate size | Volume |
 |---|---|---:|---|
@@ -25,7 +24,7 @@ The installed image occupies about 2.46 GB excluding weights. Network transfer s
 
 ## Reuse
 
-`./process.sh --install` prepares both models. Subsequent runs reuse cached layers and weights. Rebuilding without a cache or losing a volume may require internet access. Inference and Studio generation run offline. Regenerate the viewer when the database changes.
+`./scripts/process.sh --install` prepares both models. Subsequent runs reuse cached layers and weights. Rebuilding without a cache or losing a volume may require internet access. Inference and Studio generation run offline. Regenerate the viewer when the database changes.
 
 Batch inference uses PyTorch. MMDeploy, MMDeploy Runtime, ONNX and ONNX Runtime support export tests. Tracking uses SciPy and runs without an external checkout or R installation.
 

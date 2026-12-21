@@ -13,3 +13,6 @@ __pycache__/
 .env
 
 !/hopper/reach.mp4
+
+/R/
+*.[Rr]

@@ -1,11 +1,11 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 image=localhost/s2d-vision:cpu
 case "${1:-}" in
   --help|-h)
     cat <<'HELP'
-Usage: ./process.sh [--background] [--multi] [--video FILE ...] [flags]
+Usage: ./scripts/process.sh [--background] [--multi] [--video FILE ...] [flags]
 Process all MP4s in hopper/ by default. Resume completed frames automatically.
 --install       Prepare the image and model weights.
 --multi         Detect and track people (default in process.sh).
@@ -29,7 +29,7 @@ HELP
   --status) exec podman logs --tail 8 s2d-batch ;;
 esac
 if podman container exists s2d-batch; then
-  echo 'A batch is running. Use ./process.sh --status' >&2
+  echo 'A batch is running. Use ./scripts/process.sh --status' >&2
   exit 1
 fi
 if [ "${1:-}" = --check ]; then
@@ -42,7 +42,7 @@ fi
 if [ "${1:-}" = --install ]; then
   case "$*" in
     --install|"--install --multi") ;;
-    *) echo "Usage: ./process.sh --install [--multi]" >&2; exit 2 ;;
+    *) echo "Usage: ./scripts/process.sh --install [--multi]" >&2; exit 2 ;;
   esac
 fi
 mode=--rm
