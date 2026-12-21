@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Detector COCO de personas, RTMPose-X por caja y asociación temporal."""
+import hashlib
+from pathlib import Path
+
+import av
+import cv2
+import duckdb
+import numpy as np
+import torch
+from mmpose.apis import inference_topdown
+from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_320_fpn
+
+from dibujo import overlay, write_png
+from echo import Tracker
+from lote import OUT, load_model, prepare
+
+DETECTOR_SHA = "907ea3f91ff92242bc1baea8049276a3e76bca48ce7560bd268cc029f37977b5"
+
+
+def detector():
+    path = Path("/detector/person.pth")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != DETECTOR_SHA:
+        raise ValueError("Detector incorrecto")
+    model = fasterrcnn_mobilenet_v3_large_320_fpn(weights=None, weights_backbone=None, box_nms_thresh=.5)
+    model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    return model.eval()
+
+
+@torch.inference_mode()
+def detect(net, pose, image, threshold, max_people=0):
+    rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    output = net([torch.from_numpy(rgb).permute(2, 0, 1) / 255])[0]
+    keep = (output["labels"] == 1) & (output["scores"] >= threshold)
+    boxes = output["boxes"][keep].numpy()
+    scores = output["scores"][keep].numpy()
+    if max_people:
+        order = np.argsort(-scores, kind="stable")[:max_people]
+        boxes, scores = boxes[order], scores[order]
+    if not len(boxes):
+        return []  # MMPose interpretaría una lista vacía como el fotograma completo.
+    people = []
+    for start in range(0, len(boxes), 4):
+        batch = boxes[start:start+4]
+        results = inference_topdown(pose, image, bboxes=batch, bbox_format="xyxy")
+        for box, sample in zip(batch, results, strict=True):
+            pred = sample.pred_instances
+            xy = pred.keypoints[0]
+            conf, vis = pred.keypoint_scores[0], pred.keypoints_visible[0]
+            if (xy.shape != (133, 2) or conf.shape != (133,) or vis.shape != (133,)
+                    or not all(np.isfinite(v).all() for v in (xy, conf, vis, box))):
+                raise ValueError("Predicción inválida")
+            people.append(dict(box=box.astype(float), score=float(scores[len(people)]),
+                               xy=xy, conf=conf, vis=vis, quality=np.minimum(conf, vis)))
+    return people
+
+
+def schema(db, meta):
+    db.execute("""CREATE TABLE IF NOT EXISTS frame_index(
+        video VARCHAR, frame INTEGER, sha256 VARCHAR, seconds DOUBLE, width INTEGER, height INTEGER,
+        people INTEGER, threshold DOUBLE, PRIMARY KEY(video,frame))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS frames(
+        video VARCHAR, frame INTEGER, person_id INTEGER, track_id INTEGER,
+        bbox DOUBLE[4], bbox_score DOUBLE, echo_r DOUBLE, velocity DOUBLE[2],
+        x FLOAT[133], y FLOAT[133], confidence FLOAT[133], visibility FLOAT[133],
+        seconds DOUBLE, width INTEGER, height INTEGER,
+        PRIMARY KEY(video,frame,person_id), UNIQUE(video,frame,track_id))""")
+    if "max_people" not in db.table("frame_index").columns:
+        db.execute("ALTER TABLE frame_index ADD COLUMN max_people INTEGER DEFAULT 0")
+    prepare(db, meta, multi=True)
+
+
+def restore(db, video, next_frame):
+    last = db.execute("SELECT coalesce(max(track_id),0) FROM frames WHERE video=?", [video]).fetchone()[0]
+    tracker = Tracker(last)
+    rows = db.execute("""SELECT frame,track_id,bbox,velocity,x,y,confidence,visibility
+        FROM frames WHERE video=? AND frame>=?
+        QUALIFY row_number() OVER (PARTITION BY track_id ORDER BY frame DESC)=1""",
+        [video, next_frame-tracker.max_gap-1]).fetchall()
+    for i, k, box, velocity, x, y, conf, vis in rows:
+        tracker.active[k] = dict(frame=i, box=np.array(box), velocity=np.array(velocity),
+                                 xy=np.column_stack((x, y)), quality=np.minimum(conf, vis))
+    return tracker
+
+
+def draw(image, people, target):
+    canvas = image.copy()
+    for p in people:
+        canvas = overlay(canvas, p["xy"], p["conf"])
+        x, y, u, v = map(int, p["box"])
+        color = (80, 225, 255)
+        cv2.rectangle(canvas, (x, y), (u, v), color, 2)
+        cv2.putText(canvas, f"T{p['track']}", (x+3, y+20), cv2.FONT_HERSHEY_SIMPLEX, .6, color, 2)
+    write_png(target, canvas)
+
+
+def process_video(db, path, args, net, pose):
+    video = path.name
+    sha = hashlib.sha256()
+    with path.open("rb") as src:
+        for chunk in iter(lambda: src.read(1048576), b""):
+            sha.update(chunk)
+    digest = sha.hexdigest()
+    n, last, mismatch = db.execute("""SELECT count(*), max(frame), count(*) FILTER
+        (WHERE sha256<>? OR threshold<>? OR max_people<>?) FROM frame_index WHERE video=?""",
+        [digest, args.threshold, args.max_people, video]).fetchone()
+    if mismatch or (n and last != n-1):
+        raise ValueError(f"{video}: origen, umbral, límite de personas o continuidad incompatibles con la reanudación")
+    tracker = restore(db, video, n)
+    with av.open(str(path)) as clip:
+        expected = clip.streams.video[0].frames
+        seen = 0
+        for i, frame in enumerate(clip.decode(video=0)):
+            if args.limit and i >= args.limit:
+                break
+            seen += 1
+            png = OUT / "frames" / path.stem / f"{i:06}.png"
+            marked = OUT / "overlay_multi" / path.stem / png.name
+            if i < n and not (args.overlay and not marked.exists() or args.png and not png.exists()):
+                continue
+            image = frame.to_ndarray(format="bgr24")
+            if args.png and not png.exists():
+                write_png(png, image)
+            if i < n:
+                rows = db.execute("""SELECT track_id,bbox,x,y,confidence FROM frames
+                                   WHERE video=? AND frame=?""", [video, i]).fetchall()
+                people = [dict(track=k,box=b,xy=np.column_stack((x,y)),conf=c) for k,b,x,y,c in rows]
+            else:
+                people = tracker.step(i, detect(net, pose, image, args.threshold, args.max_people))
+                db.begin()
+                db.execute("INSERT INTO frame_index VALUES (?,?,?,?,?,?,?,?,?)",
+                           [video,i,digest,frame.time,frame.width,frame.height,len(people),args.threshold,args.max_people])
+                for j, p in enumerate(people):
+                    db.execute("INSERT INTO frames VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                               [video,i,j,p["track"],p["box"].tolist(),p["score"],p["echo"],
+                                p["velocity"].tolist(),p["xy"][:,0].tolist(),p["xy"][:,1].tolist(),
+                                p["conf"].tolist(),p["vis"].tolist(),frame.time,frame.width,frame.height])
+                db.commit()
+            if args.overlay:
+                draw(image, people, marked)
+            if i % 32 == 0:
+                print(f"{video} {i+1}/{expected} · {len(people)} personas")
+        target = min(args.limit,expected) if args.limit else expected
+        if not seen or (target and seen != target):
+            raise ValueError(f"Lectura incompleta de {video}")
+        print(f"{video} · {seen} fotogramas verificados")
+
+
+def run(args, files):
+    torch.set_num_threads(args.threads)
+    cv2.setNumThreads(1)
+    net, pose = detector(), load_model()
+    with duckdb.connect(str(OUT/"poses_multi.duckdb"), config={"threads":2}) as db:
+        schema(db, pose.dataset_meta)
+        for path in files:
+            process_video(db, path, args, net, pose)

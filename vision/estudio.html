@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sense2Data · Estudio de movimiento</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1119;color:#edf2f7;font:14px system-ui;font-variant-numeric:tabular-nums;--mint:#63e2c6;--amber:#ffbc69;--line:#2b3848}
+main{max-width:1540px;margin:auto;padding:20px 3%}header,.row,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:20px}h1{font-size:21px;margin:0;letter-spacing:-.7px}b,h1 span{color:var(--mint)}small,label{color:#afc0d0;font-size:12px}button,select,input{font:inherit;color:inherit;accent-color:var(--mint)}
+button,select,input[type=number]{background:#182433;border:1px solid #35475b;border-radius:7px;padding:8px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:var(--mint)}button:focus-visible,select:focus-visible{outline:2px solid var(--mint)}
+label select{display:block;color:#f4f7fb;font-size:14px;margin-top:5px;width:100%}
+.controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:14px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}section{border:1px solid var(--line);border-radius:12px;background:#111b27;min-width:0;overflow:hidden}
+.bar{justify-content:space-between;padding:11px 15px;border-bottom:1px solid var(--line);font-weight:550}
+canvas{display:block;width:100%;height:clamp(290px,47vh,600px);cursor:crosshair;touch-action:pan-y}
+section footer{padding:10px 14px;border-top:1px solid var(--line);color:#bfceda;font:13px monospace;min-height:39px}
+em{color:var(--amber);font:600 19px system-ui}#play{background:var(--mint);color:#091d23;font-weight:650;min-width:96px}
+#trace{height:92px}#scrub{flex:1;min-width:100px}#num{width:80px}.row{margin:13px 0}
+#inspect{font:13px monospace;color:#d4dfeb;overflow-wrap:anywhere}#warn{color:var(--amber)}details{margin-top:14px;color:#b9c9da;line-height:1.55}summary{cursor:pointer}
+@media(max-width:850px){.controls{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr}canvas{height:340px}button{min-height:42px}}
+</style>
+<main>
+<header><h1><span>Sense2Data</span> &nbsp; / &nbsp; Estudio de movimiento</h1><b id="echoValue" hidden></b><label id="tracklabel">Persona · pista<select id="track"></select></label><select id="video" aria-label="Vídeo"></select></header>
+<div class="controls">
+<label>Origen<select id="origin"></select></label>
+<label>Transformación<select id="mode"><option value="align">Alinear hombros</option><option value="scale">Centrar y escalar</option><option value="translate">Solo trasladar · px</option></select></label>
+<label>Ángulo interior 2D<select id="angle"><option>Codo derecho</option><option>Codo izquierdo</option><option>Hombro derecho</option><option>Hombro izquierdo</option><option>Rodilla derecha</option><option>Rodilla izquierda</option><option>Personalizado · A B C</option></select></label>
+<label>Punto a inspeccionar<select id="point"></select></label>
+<label>Velocidad<select id="speed"><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option></select></label>
+</div>
+<div class="row" id="custom" hidden></div>
+<div class="row" id="segments">
+<label>Periodo · personas detectadas <select id="segment"></select></label>
+<label><input type="checkbox" id="crop"> Seguir con recorte</label>
+<button id="cut">Marcar corte de cámara</button><small id="coverage"></small></div>
+<div class="pair">
+<section><div class="bar">Original · píxeles <em id="a0"></em></div><canvas id="left" aria-label="Fotograma con pose"></canvas><footer id="p0"></footer></section>
+<section><div class="bar">Coordenadas locales <em id="a1"></em></div><canvas id="right" aria-label="Pose transformada"></canvas><footer id="p1"></footer></section>
+</div>
+<div class="row"><button id="play">Reproducir</button><button id="back" aria-label="Anterior">◀</button><button id="next" aria-label="Siguiente">▶</button>
+<input id="scrub" type="range" min="0" aria-label="Fotograma"><input type="number" min="0" id="num" aria-label="Índice de fotograma"><span id="time"></span></div>
+<section><div class="bar"><span id="legend"></span><small id="range"></small></div><div id="tracks" class="row"></div><canvas id="trace" aria-label="Serie temporal de ángulos"></canvas></section>
+<div class="row"><label><input id="photo" type="checkbox" checked> Fotografía</label><label><input id="face" type="checkbox" checked> Cara</label><label><input id="hands" type="checkbox" checked> Manos</label><label><input id="trail" type="checkbox"> Trayectoria · 30 fotogramas</label><label>Visibilidad mínima <input id="vis" type="range" min="0" max="1" step=".05" value="0"> <span id="min"></span></label></div>
+<div class="row"><span id="inspect"></span><span id="warn"></span></div>
+<details><summary>Geometría y controles</summary>
+Haz clic en cualquier punto para inspeccionarlo. Mayús + clic lo convierte en origen. Pulsa espacio para reproducir y las flechas para avanzar o retroceder.
+El centro de hombros es la media de los puntos 5 y 6. La escala es la distancia entre ellos. La alineación gira el eje desde el hombro derecho hacia el izquierdo. El eje vertical crece hacia abajo. La cruz blanca marca el origen y el anillo marca la selección.
+El arco naranja muestra el ángulo interior ABC con vértice en B. La curva representa el ángulo original en grados, sin suavizado. Las medidas son proyecciones en 2D. El filtro oculta puntos y ángulos de baja visibilidad. Las referencias geométricas siempre se calculan con los datos originales. La fotografía requiere la carpeta frames junto al visor.
+</details>
+</main>
+<script type="application/json" id="source">
+<!--DATOS-->
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),{videos,names,links,multi}=JSON.parse($("source").textContent);
+const mint="#63e2c6",amber="#ffbc69",ink="#e5edf6",muted="#96acbf",grid="#283747";
+const pairs=[[6,8,10],[5,7,9],[8,6,12],[7,5,11],[12,14,16],[11,13,15]];
+const choices=el=>names.forEach((s,i)=>el.add(new Option(i+" · "+s,i)));
+videos.forEach((v,i)=>$("video").add(new Option(v.name,i)));
+$("origin").add(new Option("Centro de hombros","-1"));$("origin").add(new Option("Centro de caderas","-2"));
+choices($("origin"));choices($("point"));$("point").value="10";
+const abc="ABC".split("").map((k,i)=>{let l=document.createElement("label"),s=document.createElement("select");l.textContent=k+(i===1?" · vértice":"");l.append(s);$("custom").append(l);choices(s);s.value=pairs[0][i];return s});
+let video,db,count,index=0,pose,local,tri,curve,playing=false,t0,base,photo,photoIndex=-1,loading=false,generation=0;
+const clock=i=>video.timeline[i][1],entry=i=>video.index[i][$("track").value];
+const get=(i,k,off)=>entry(i)?db.getFloat32(entry(i)[0]+off+4*k,true):NaN;
+const xy=(i,k)=>[get(i,k,0),get(i,k,532)],score=(i,k)=>get(i,k,1064),vis=(i,k)=>get(i,k,1596);
+const delta=(a,b)=>[a[0]-b[0],a[1]-b[1]],len=a=>Math.hypot(...a),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+const text=(id,s)=>$(id).textContent=s,fmt=(n,k=2)=>Number.isFinite(n)?n.toFixed(k):"—",deg=t=>Number.isFinite(t)?fmt(t*180/Math.PI,1)+"°":"—";
+const mask=(i,k)=>vis(i,k)>=+$("vis").value;
+function geometry(i){
+ const a=xy(i,6),b=xy(i,5),id=+$("origin").value,o=id===-1?mid(a,b):id===-2?mid(xy(i,11),xy(i,12)):xy(i,id);
+ const d=delta(b,a),width=len(d),mode=$("mode").value,s=mode==="translate"?1:width,t=mode==="align"?Math.atan2(d[1],d[0]):0;
+ return {o,width,s,t,apply:p=>{let [x,y]=delta(p,o);return [(x*Math.cos(t)+y*Math.sin(t))/s,(y*Math.cos(t)-x*Math.sin(t))/s]}};
+}
+function angle([a,b,c]){
+ const x=delta(a,b),y=delta(c,b);
+ return len(x)*len(y)<1e-10?NaN:Math.atan2(Math.abs(x[0]*y[1]-x[1]*y[0]),x[0]*y[0]+x[1]*y[1]);
+}
+function canvas(id){
+ const c=$(id),w=c.clientWidth,h=c.clientHeight,r=devicePixelRatio||1;
+ if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+ const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.lineCap="round";g.font="12px system-ui";g.textBaseline="middle";
+ function line(a,b,color,width=1){g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
+ function label(x,y,s,align="center"){g.fillStyle=muted;g.textAlign=align;g.fillText(s,x,y)}
+ function dot(p,r,color,ring=false){g.beginPath();g.arc(...p,r,0,Math.PI*2);if(ring){g.lineWidth=2;g.strokeStyle=color;g.stroke()}else{g.fillStyle=color;g.fill()}}
+ return {c,w,h,g,line,label,dot}
+}
+function panel(id,pts,geo,W,H){
+ const {c,w,h,g,line,label,dot}=canvas(id),right=id==="right";
+ c.pick=[];
+ if(!pts){label(w/2,h/2,index>=video.processed?"Seguimiento pendiente":entry(index)?"Sin escala · hombros coincidentes":"Pista ausente en este fotograma");return}
+ const selected=+$("point").value,shown=k=>mask(index,k)&&(k<23||(k<91?$("face").checked:$("hands").checked));
+ let x0=0,x1=W,y0=0,y1=H,step=Math.max(W,H)>650?200:100;
+ if(right){
+   let unit=$("mode").value==="translate"?150:1;
+   let bound=Math.max(1.7*unit,...pts.filter((p,k)=>(k<=12||k===selected||tri.includes(k))&&shown(k)).flat().map(Math.abs));
+   step=unit===150?100:0.5;
+   while(bound/step>5)step*=2;
+   let extent=Math.ceil(bound/step)*step;
+   x0=y0=-extent;x1=y1=extent;
+ }
+ if(!right&&multi&&$("crop").checked&&entry(index)){
+   const [l,t,u,b]=entry(index)[1],pad=.06*Math.max(u-l,b-t);
+   x0=Math.max(0,Math.floor(l-pad));x1=Math.min(W,Math.ceil(u+pad));
+   y0=Math.max(0,Math.floor(t-pad));y1=Math.min(H,Math.ceil(b+pad));
+ }
+ const r=Math.min((w-68)/(x1-x0),(h-48)/(y1-y0)),X=x=>w/2+10+(x-(x1+x0)/2)*r,Y=y=>h/2-5+(y-(y1+y0)/2)*r;
+ const proj=a=>[X(a[0]),Y(a[1])],screen=pts.map(proj);
+ if(!right&&!video.private&&$("photo").checked&&photo&&photoIndex===index){g.globalAlpha=.76;g.drawImage(photo,x0,y0,x1-x0,y1-y0,X(x0),Y(y0),r*(x1-x0),r*(y1-y0));g.globalAlpha=1}
+ for(let x=x0;x<=x1;x+=step){line([X(x),Y(y0)],[X(x),Y(y1)],x===0?"#8195ad":right?grid:"#8195ad42");label(X(x),Y(y1)+17,Number(x.toFixed(2)))}
+ for(let y=y0;y<=y1;y+=step){line([X(x0),Y(y)],[X(x1),Y(y)],y===0?"#8195ad":right?grid:"#8195ad42");label(X(x0)-6,Y(y),Number(y.toFixed(2)),"right")}
+ g.save();g.beginPath();g.rect(X(x0)-2,Y(y0)-2,r*(x1-x0)+4,r*(y1-y0)+4);g.clip();
+ if(multi&&!right){
+   for(const [id,[offset,box]] of Object.entries(video.index[index])){
+     const [a,b,u,v]=box,active=id===$("track").value;
+     g.strokeStyle=colorT(id);g.lineWidth=active?2:1;
+     g.strokeRect(X(a),Y(b),r*(u-a),r*(v-b));
+     g.fillStyle="#101a26";g.fillRect(X(a),Y(b),42,18);
+     g.fillStyle=colorT(id);g.textAlign="left";g.fillText("IP"+id,X(a)+4,Y(b)+9);
+     if(!active){
+       const pt=k=>proj([db.getFloat32(offset+4*k,true),db.getFloat32(offset+532+4*k,true)]);
+       for(const [j,k] of links)if(j<17&&k<17&&db.getFloat32(offset+1596+4*j,true)>=+$("vis").value&&db.getFloat32(offset+1596+4*k,true)>=+$("vis").value)line(pt(j),pt(k),colorT(id),1.4)
+     }
+   }
+   if(!entry(index)){g.restore();return}
+ }
+ if($("trail").checked){
+   let last=null;
+   for(let i=Math.max(0,index-29);i<=index;i++){
+    let p=xy(i,selected),f=geometry(i);
+    if(cuts.has(i))last=null;
+    if(!mask(i,selected)||(right&&!f.s)){last=null;continue}
+    const q=proj(right?f.apply(p):p);
+    if(last){g.globalAlpha=1-(index-i)/30;line(last,q,"#cf9bff",3)}
+    last=q
+   }g.globalAlpha=1
+ }
+ for(const [a,b] of links)if(shown(a)&&shown(b)){
+   line(screen[a],screen[b],"#0c182ad9",a<23?4:2);line(screen[a],screen[b],colorT($("track").value),a<23?2.3:1.1)
+ }
+ if(tri.every(k=>mask(index,k))&&Number.isFinite(curve[index])){
+   const [a,b,d]=tri.map(k=>screen[k]),dir=q=>Math.atan2(q[1]-b[1],q[0]-b[0]),t=dir(a),v=dir(d)-t,z=Math.atan2(Math.sin(v),Math.cos(v));
+   line(a,b,amber,3);line(b,d,amber,3);g.beginPath();g.arc(...b,Math.min(25,len(delta(a,b))*.55,len(delta(d,b))*.55),t,t+z,z<0);g.lineWidth=2;g.strokeStyle=amber;g.stroke()
+ }
+ screen.forEach((p,k)=>{if(!shown(k))return;
+  dot(p,k<23?4.7:2,"#101a26");dot(p,k<23?3:1.25,tri.includes(k)?amber:colorT($("track").value));
+  if(p[0]>=X(x0)&&p[0]<=X(x1)&&p[1]>=Y(y0)&&p[1]<=Y(y1))c.pick.push([p,k])
+ });
+ if(mask(index,selected))dot(screen[selected],8,"#cf9bff",true);
+ const [x,y]=proj(right?[0,0]:geo.o);
+ for(const [color,width] of [["#0b1119",4],[ink,2]]){line([x-7,y],[x+7,y],color,width);line([x,y-7],[x,y+7],color,width)}
+ g.restore()
+}
+const colorT=id=>[mint,"#f89ab7","#8db7ff","#ffca64","#cb9cff"][id-1]||"hsl("+(id*137.508%360)+" 78% 70%)";
+let traces=[];
+function allTracks(){
+ const series=new Map(),min=+$("vis").value;
+ video.index.forEach((row,i)=>{
+  for(const [id,[offset]] of Object.entries(row)){
+   if(!series.has(id))series.set(id,[]);
+   if(!tri.every(k=>db.getFloat32(offset+1596+4*k,true)>=min))continue;
+   const val=angle(tri.map(k=>[db.getFloat32(offset+4*k,true),db.getFloat32(offset+532+4*k,true)]));
+   if(Number.isFinite(val))series.get(id).push([i,val]);
+  }
+ });
+ traces=[...series].sort(([a],[b])=>+a-+b);
+ const box=$("tracks");box.replaceChildren();box.style.display=multi?"flex":"none";
+ for(const [id,points] of traces){
+  const button=document.createElement("button");
+  button.style.setProperty("--t",colorT(id));button.setAttribute("aria-pressed",id===$("track").value);
+  button.textContent="IP"+id+" · "+points.length+" medibles";
+  button.onclick=()=>{$("track").value=id;$("track").onchange()};box.append(button)
+ }
+}
+function drawTrace(){
+ const {line,w,h,dot,label,g}=canvas("trace"),X=i=>42+(w-55)*i/Math.max(1,count-1),Y=t=>h-12-(h-24)*t/Math.PI;
+ for(let a of [0,90,180]){const y=Y(a*Math.PI/180);line([42,y],[w-13,y],grid);label(34,y,a+"°","right")}
+ if(video.processed<count){
+  const edge=X(video.processed);g.fillStyle="#101722dc";g.fillRect(edge,0,w-edge,h);
+  if(w-edge>110)label((edge+w)/2,h/2,"Pendiente")
+ }
+ if(multi)ranges.forEach(([a,b,n],j)=>{
+   const x=X(a),end=X(b+1);
+   g.fillStyle=colorT(j+1);g.globalAlpha=.22;g.fillRect(x,0,end-x,h);g.globalAlpha=1;
+   if(end-x>45)label((x+end)/2,9,"T"+(j+1)+" · "+n);
+ });
+ for(const [id,points] of traces){
+  let last=-2;
+  g.beginPath();
+  for(const [i,t] of points){
+   if(i===last+1&&!cuts.has(i))g.lineTo(X(i),Y(t));
+   else g.moveTo(X(i),Y(t));
+   last=i
+  }
+  g.strokeStyle=colorT(id);g.lineWidth=id===$("track").value?2.3:1.6;g.stroke();
+  points.forEach(([i,t],j)=>{
+   if(i===index||points[j-1]?.[0]!==i-1||points[j+1]?.[0]!==i+1)dot([X(i),Y(t)],i===index?4:2.4,colorT(id))
+  })
+ }
+ line([X(index),4],[X(index),h-4],ink,1)
+
+}
+function render(){
+ let W=video.timeline[index][2],H=video.timeline[index][3],f=geometry(index),k=+$("point").value;
+ pose=names.map((_,j)=>xy(index,j));local=entry(index)&&f.s>1e-8?pose.map(f.apply):null;
+ panel("left",pose,f,W,H);panel("right",local,f,W,H);drawTrace();
+ text("a0",deg(curve[index]));text("a1",local&&Number.isFinite(curve[index])?deg(angle(tri.map(j=>local[j]))):"—");
+ text("p0","x "+fmt(pose[k][0])+"   y "+fmt(pose[k][1])+"  ·  "+W+" × "+H);
+ text("p1",local?"u "+fmt(local[k][0],3)+"   v "+fmt(local[k][1],3)+"  ·  giro "+deg(-f.t):"Sin transformación");
+ text("time",fmt(clock(index))+" s  /  "+fmt(clock(count-1))+" s");
+ text("inspect",names[k]+" · confianza "+fmt(score(index,k),3)+" · visibilidad "+fmt(vis(index,k),3)+" · hombros "+fmt(f.width,1)+" px");
+ $("echoValue").hidden=!multi;
+ if(multi)text("echoValue","Echo r · "+fmt(cuts.has(index)?null:entry(index)?.[2],5));
+ if(multi)text("inspect","V"+views[index]+" · IP"+$("track").value+" · "+$("inspect").textContent+" · "+Object.keys(video.index[index]).length+" personas");
+ const warnings=[];
+ if(video.private)warnings.push("Privacidad · solo pistas seleccionadas, sin foto");
+ if($("photo").checked&&photoIndex===index&&!photo)warnings.push("Fotografía no disponible");
+ if(index>=video.processed){
+   text("inspect","Fotograma original · seguimiento pendiente");
+   warnings.push("Sin procesar")
+ }else if(!local)warnings.push(entry(index)?"Escala nula":"Pista ausente");
+ if(multi){
+   const active=ranges.findIndex(([a,b])=>index>=a&&index<=b);
+   $("segment").selectedIndex=active+1;
+   $("cut").disabled=!index||index>=video.processed;
+   text("cut",cuts.has(index)?"Quitar corte de cámara":"Marcar corte de cámara");
+ }
+ if(entry(index)&&[5,6,...tri].some(j=>!mask(index,j)||vis(index,j)<.5||pose[j][0]<0||pose[j][1]<0||pose[j][0]>=W||pose[j][1]>=H))warnings.push("Revisar visibilidad o encuadre");
+ text("warn",warnings.join(" · "));
+ $("num").value=$("scrub").value=index;
+}
+function show(i){
+ index=Math.max(0,Math.min(count-1,Math.round(i)));
+ if(video.private||!playing||!$("photo").checked||photoIndex===index)render();
+ if(video.private||!$("photo").checked||photoIndex===index||loading)return;
+ const img=new Image(),wanted=index,token=generation;loading=true;
+ img.onload=img.onerror=()=>{if(token!==generation)return;loading=false;photoIndex=wanted;photo=img.naturalWidth?img:null;if(index!==wanted)show(index);else render()};
+ img.src="frames/"+encodeURIComponent(video.stem)+"/"+String(wanted).padStart(6,"0")+".png"
+}
+let ranges=[],cuts=new Set(),views=[];
+function segments(){
+ $("segments").style.display=multi?"flex":"none";
+ ranges=[];views=[];
+ let shot=1;
+ for(let i=0;i<video.processed;i++){
+   if(cuts.has(i))shot++;
+   views.push(shot);
+   const last=ranges[ranges.length-1],n=Object.keys(video.index[i]).length;
+   if(last&&last[2]===n&&!cuts.has(i))last[1]=i;
+   else ranges.push([i,i,n,shot])
+ }
+ text("coverage",video.processed+" / "+count+" fotogramas procesados · "+ranges.length+" periodos · "+shot+" tomas");
+ $("segment").replaceChildren(new Option("Vídeo completo",""));
+ ranges.forEach(([a,b,n,shot],j)=>$("segment").add(new Option("V"+shot+" · T"+(j+1)+" · "+n+(n===1?" persona":" personas")+" · F "+a+"–"+b,a)));
+}
+$("segment").onchange=()=>{
+ const i=+$("segment").value;
+ if(!video.index[i][$("track").value]&&Object.keys(video.index[i]).length)$("track").value=Object.keys(video.index[i])[0];
+ seek(i);recalc()
+};
+$("cut").onclick=()=>{
+ if(!index||index>=video.processed)return;
+ if(cuts.has(index))cuts.delete(index);else cuts.add(index);
+ video.cuts=[...cuts];segments();recalc()
+};
+$("crop").onchange=render;
+function recalc(){
+ const j=$("angle").selectedIndex;tri=pairs[j]||abc.map(s=>+s.value);
+ $("custom").style.display=j===6?"flex":"none";
+ text("legend",tri.map(i=>names[i]).join("  /  "));text("min",fmt(+$("vis").value));
+ allTracks();
+ curve=Array.from({length:count},(_,i)=>tri.every(k=>mask(i,k))?angle(tri.map(k=>xy(i,k))):NaN);
+ text("range",curve.filter(Number.isFinite).length+" de "+count+" medibles en IP"+$("track").value);show(index)
+}
+function stop(){playing=false;text("play","Reproducir")}
+function change(i){
+ stop();generation++;photoIndex=-1;loading=false;video=videos[+$("video").value];
+ cuts=new Set(video.cuts||[]);
+ $("photo").disabled=video.private;
+ if(video.private){photo=null;$("photo").checked=false}
+ else if($("photo").dataset.private==="1")$("photo").checked=true;
+ $("photo").dataset.private=video.private?"1":"0";
+ db=new DataView(Uint8Array.from(atob(video.data),c=>c.charCodeAt(0)).buffer);count=video.timeline.length;
+ $("tracklabel").hidden=!multi;
+ const tracks=new Map();
+ for(const row of video.index)for(const id of Object.keys(row))tracks.set(id,(tracks.get(id)||0)+1);
+ $("track").replaceChildren();
+ for(const [id,n] of [...tracks].sort((a,b)=>b[1]-a[1]))$("track").add(new Option("IP"+id+" · "+n+" fotogramas",id));
+ if(!tracks.size)$("track").add(new Option("Sin personas",""));
+ segments();index=Math.min(count-1,i);$("scrub").max=$("num").max=count-1;recalc()
+}
+function tick(t){
+ if(!playing)return;
+ let i=index,target=base+(t-t0)*+$("speed").value/1000;
+ while(i<count-1&&clock(i+1)<=target)i++;
+ if(i!==index){if($("photo").checked&&loading){t0=t;base=clock(index)}else show(i)}
+ if(index===count-1)stop();else requestAnimationFrame(tick)
+}
+function play(){if(playing)return stop();if(index===count-1)show(0);playing=true;t0=performance.now();base=clock(index);text("play","Pausa");requestAnimationFrame(tick)}
+function seek(i){stop();show(i)}
+$("play").onclick=play;$("next").onclick=()=>seek(index+1);$("back").onclick=()=>seek(index-1);
+$("track").onchange=()=>{stop();segments();if(!entry(index))index=Math.max(0,video.index.findIndex((_,i)=>entry(i)));recalc()};
+$("video").onchange=()=>change(0);$("scrub").oninput=e=>seek(+e.target.value);$("num").onchange=e=>seek(+e.target.value);
+$("speed").onchange=()=>{t0=performance.now();base=clock(index)};
+for(let c of [$("angle"),$("vis"),...abc])c.oninput=recalc;
+for(let id of ["mode","origin","point","face","hands","trail","photo"])$(id).onchange=()=>show(index);
+$("trace").onclick=e=>seek((e.offsetX-42)/($("trace").clientWidth-55)*(count-1));
+for(let c of [$("left"),$("right")])c.onclick=e=>{
+ const hit=c.pick.map(([p,i])=>[len(delta(p,[e.offsetX,e.offsetY])),i]).sort((a,b)=>a[0]-b[0])[0];
+ if(hit&&hit[0]<16){$(e.shiftKey?"origin":"point").value=hit[1];render()}
+};
+document.onkeydown=e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;
+ if(e.code==="Space"){e.preventDefault();play()}else if(e.key==="ArrowLeft")seek(index-1);else if(e.key==="ArrowRight")seek(index+1)};
+if(multi)$("video").value=Math.max(0,videos.findIndex(v=>v.index.some(d=>Object.keys(d).length>1)));change(multi?1:369);window.addEventListener("resize",render)
+</script></html>

@@ -1,0 +1,14 @@
+/hopper/*
+!/hopper/.gitkeep
+/visor.html
+/output/
+
+__pycache__/
+*.py[cod]
+.Rhistory
+.RData
+.Rproj.user/
+*.duckdb
+*.duckdb.wal
+*.mp4
+.env

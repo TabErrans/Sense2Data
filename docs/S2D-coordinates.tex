@@ -1,0 +1,126 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,top=18mm,bottom=20mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,tgheros,amsmath,amssymb,booktabs,tikz}
+\usetikzlibrary{arrows.meta}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{ink}{HTML}{152F48}
+\definecolor{teal}{HTML}{00756C}
+\definecolor{rust}{HTML}{B54522}
+\definecolor{wash}{HTML}{ECF5F4}
+\definecolor{slate}{HTML}{496077}
+\pagestyle{empty}\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\raggedright\color{ink}
+\newcommand{\head}[3]{\noindent\textbf{\color{teal}Sense2Data}\quad{\small / \quad GEOMETRY}\hfill{\small #1 / 03}\par
+{\color{teal}\rule{\linewidth}{1pt}}\par\vspace{4pt}
+{\fontsize{25}{29}\selectfont\bfseries #2\par}\vspace{4pt}
+{\large\color{slate}#3\par}\vspace{7pt}}
+\newcommand{\sub}[1]{\par\vspace{6pt}{\large\bfseries\color{teal}#1\par}}
+\newcommand{\boxnote}[1]{\par\medskip\begingroup\setlength{\fboxsep}{10pt}\colorbox{wash}{\parbox{\dimexpr\linewidth-20pt\relax}{#1}}\endgroup\par}
+\begin{document}
+\head{01}{A coordinate system for any joint}{How far is a wrist from the shoulder, in shoulder widths?}
+Choose an origin $O$ and a second landmark $I$. Their distance sets one unit. A third landmark $J$ can define a second direction. Each point $P$ in the same frame uses the same transformation, so the resulting coordinates are comparable within that frame.
+
+\begin{center}
+\begin{tikzpicture}[x=1.36cm,y=-1.36cm,>=Stealth]
+\foreach \n in {0,...,7}{\draw[slate!20] (0,\n)--(6,\n);}
+\foreach \n in {0,...,6}{\draw[slate!20] (\n,0)--(\n,7);}
+\draw[->,slate] (0,0)--(6.3,0) node[right]{$x$};
+\draw[->,slate] (0,0)--(0,7.3) node[below]{$y$};
+\foreach \x in {1,...,6}{\node[above,slate,font=\small] at (\x,0){\x};\node[left,slate,font=\small] at (0,\x){\x};}
+\draw[very thick,teal,->] (2,1)--(5,5) node[midway,above right]{$v_i$};
+\draw[very thick,teal,->] (2,1)--(1,3) node[midway,left]{$v_j$};
+\draw[teal,dashed] (1,3)--(4,7) (5,5)--(4,7);
+\draw[rust,very thick,->] (2,1)--(3,4) node[midway,left]{$d$};
+\foreach \x/\y in {2/1,5/5,1/3}{\fill[ink] (\x,\y) circle(2.4pt);}
+\fill[rust] (3,4) circle(3pt);
+\node[above right] at (2,1){$O=(2,1)$};
+\node[right] at (5,5){$I=(5,5)$};
+\node[below] at (1,3){$J=(1,3)$};
+\node[below right,rust] at (3,4){$P=(3,4)$};
+\end{tikzpicture}\par
+{\small\color{slate}Illustrative image coordinates. The positive $y$ axis points down.}
+\end{center}
+\sub{Choose the geometry before comparing movements}
+\textbf{Center and scale} keeps the camera axes. Use it to compare distances while retaining the original tilt. Only $O$ and $I$ are required.
+
+\textbf{Orthonormal axes} aligns the first axis with $O$ to $I$. The second axis points toward the side containing $J$. Angles and length ratios are preserved.
+
+\textbf{Oblique basis} maps $I$ and $J$ to the unit axes. This is useful for measuring coefficients along two anatomical directions, but it can change angles and length ratios.
+\boxnote{\textbf{For centering and uniform scaling alone, choose \texttt{center}.} The camera axes are already orthonormal. No rotation or reflection is needed.}
+\newpage
+\head{02}{Solving for local coordinates}{The same displacement expressed in three coordinate systems.}
+Write $d=P-O$, $a=v_i=I-O$, $b=v_j=J-O$, $s=\|a\|_2$ and $\Delta=a_xb_y-a_yb_x$. On the diagram, $d=(1,3)$, $a=(3,4)$, $b=(-1,2)$, $s=5$ and $\Delta=10$.
+\sub{1 \quad Center and scale}
+Divide both components by the same positive length. In the example, one unit is five pixels.
+\[
+q=\frac{1}{s}d=\begin{bmatrix}0.2\\0.6\end{bmatrix},
+\qquad P=O+s q.
+\]
+\sub{2 \quad Build an orthonormal frame}
+Let $e_1=a/s$. Remove the part of $b$ parallel to $e_1$ and normalize what remains. This is the Gram--Schmidt construction.
+\[
+r=b-(e_1^\top b)e_1,\qquad e_2=r/\|r\|_2,\qquad Q=[\,e_1\ e_2\,].
+\]
+The columns of $Q$ have unit length and are perpendicular, so $Q^\top Q=I_2$. Project onto them and use a single scale for both components.
+\[
+q=\frac{Q^\top d}{s}=
+\underbrace{\frac1{25}\begin{bmatrix}3&4\\-4&3\end{bmatrix}}_{A}
+\begin{bmatrix}1\\3\end{bmatrix}
+=\begin{bmatrix}0.6\\0.2\end{bmatrix},\qquad P=O+sQq.
+\]
+This linear map sends $a$ to $(1,0)$. For any two points the transformed distance equals the original distance divided by $s$. If $\Delta<0$, the choice of $J$ also reflects the axes.
+\sub{3 \quad Solve the full two-vector system}
+Find $u,v$ such that $d=u a+v b$. For $\Delta\ne 0$ the solution is unique.
+\[
+\begin{bmatrix}a_x&b_x\\a_y&b_y\end{bmatrix}
+\begin{bmatrix}u\\v\end{bmatrix}
+=\begin{bmatrix}d_x\\d_y\end{bmatrix},\quad
+u=\frac{b_y d_x-b_x d_y}{\Delta},\quad
+v=\frac{a_x d_y-a_y d_x}{\Delta}.
+\]
+Here $3u-v=1$ and $4u+2v=3$, giving $(u,v)=(0.5,0.5)$. Recover the original point with $P=O+ua+vb$.
+\boxnote{\textbf{Linear or affine?} With fixed anchors the map $d\mapsto Ad$ is linear. Translating the origin makes $P\mapsto A(P-O)$ affine. Recomputing anchors in each frame changes the map over time.}
+\newpage
+\head{03}{A wrist measured in DuckDB}{RTMPose-X WholeBody \quad / \quad 848 by 480 pixels \quad / \quad frame 0}
+The example uses the subject's right shoulder as the origin. The left shoulder sets the scale. The right hip selects the second direction. Left and right refer to the subject.
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Role & Landmark & ID & $x$ (px) & $y$ (px)\\\midrule
+$O$ & Right shoulder & 6 & 376.15 & 219.76\\
+$I$ & Left shoulder & 5 & 514.17 & 208.72\\
+$J$ & Right hip & 12 & 401.92 & 429.55\\
+$P$ & Right wrist & 10 & 344.87 & 411.15\\\bottomrule
+\end{tabular*}
+\end{center}
+The shoulder span is $138.46$ px. The wrist lies $31.28$ px left and $191.39$ px below the origin. With camera axes preserved, these offsets are $-0.226$ and $1.382$ shoulder widths.
+\sub{Run the transformation}
+The table macro accepts zero-based IDs. The query returns the original coordinates and the transformed values together. The original measurements remain unchanged.
+\begin{small}
+\begin{verbatim}
+SELECT x, y, u, v, unit_px, status
+FROM s2d_coordinates(6, 5, 12, 'ortho')
+WHERE video = 'ejemplo.mp4'
+  AND frame = 0 AND keypoint = 10;
+\end{verbatim}
+\end{small}
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrl@{}}
+\toprule
+Macro arguments & $u$ & $v$ & Interpretation\\\midrule
+\texttt{(6, 5)} & $-0.2259$ & $1.3823$ & Camera axes\\
+\texttt{(6, 5, 12, 'ortho')} & $-0.3355$ & $1.3598$ & Shoulder-aligned axes\\
+\texttt{(6, 5, 12, 'basis')} & $-0.3931$ & $0.8916$ & Oblique coefficients\\\bottomrule
+\end{tabular*}
+\end{center}
+\sub{Check the anchors before interpreting a trajectory}
+The origin maps to $(0,0)$ in all valid modes. In \texttt{ortho} and \texttt{basis}, $I$ maps to $(1,0)$. Only \texttt{basis} guarantees that $J$ maps to $(0,1)$.
+\par
+If $s\le10^{-8}$ px, the status is \texttt{zero\_scale}. Both two-axis modes return \texttt{degenerate\_basis} for a negligible second vector or $|\Delta|\le10^{-6}s\|b\|$. Both failures return NULL coordinates.
+\par
+\textbf{Observed in 5,775 frames.} The two predicted shoulders coincided in 17 frames. One additional frame had a degenerate second axis. This leaves 5,758 valid frames for \texttt{center} and 5,757 for \texttt{ortho} with these anchors.
+\boxnote{\textbf{Measurement limits.} Inspect the anchor scores and projected lengths. A foreshortened shoulder span amplifies noise. A change in the sign of $\Delta$ can flip the second axis. These are relative 2D coordinates, not physical distances.}
+\end{document}
