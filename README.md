@@ -104,28 +104,39 @@ CSV columns compare stored and experimental track counts. Short tracks contain a
 
 ## Linear algebra
 
-For each pose choose an origin $O$ and anchors $I,J$. For a point $P$, define $d=P-O$, $a=I-O$, $b=J-O$ and $s=\lVert a\rVert_2$. Translation makes the full coordinate change affine. The map acting on $d$ is linear.
+### Body-centered coordinates
 
-**Center and scale** preserves image orientation and proportions. The result is $d/s$. In image coordinates positive $y$ points down.
+Choose a body landmark $O$ as the origin and a second landmark $I$ to define one unit of length. For example, use the right shoulder as the origin and the left shoulder as the unit point. A wrist position then describes its displacement from the right shoulder in shoulder widths. Uniformly resizing the image leaves these coordinates unchanged. Foreshortening and camera perspective can still affect the measurements.
 
-**Orthonormal alignment** makes $a$ the horizontal axis. Choose the perpendicular direction that puts $J$ on the positive side of the second axis.
+For a keypoint $P$, let $d=P-O$. The primary basis vector is $v_i=I-O$ and the scale factor is $s=\sqrt{v_{ix}^2+v_{iy}^2}$. When orientation matters, choose a third landmark $J$ to define the secondary basis vector $v_j=J-O$. Translation makes the full transformation affine. The change of basis applied to $d$ is linear.
+
+**Center and scale** divides both displacement components by the same scale factor. The result is $d/s$. Image axes are preserved, with positive $y$ pointing down.
+
+**Orthonormal alignment** makes the primary vector horizontal. Write $a=v_i$, $b=v_j$ and $D=a_x b_y-a_y b_x$. For independent vectors, choose the perpendicular direction that places $J$ on the positive side of the second axis.
 
 $$
-e_1=\frac{a}{s},\qquad e_2=\operatorname{sign}(\det[a\ b])\frac{(-a_y,a_x)}{s},\qquad
-(u,v)=\frac{(d\cdot e_1,d\cdot e_2)}{s}
+e_1=\frac{a}{s},\qquad e_2=\frac{D}{|D|}\frac{(-a_y,a_x)}{s}
+$$
+
+$$
+u=\frac{d\cdot e_1}{s},\qquad v=\frac{d\cdot e_2}{s}
 $$
 
 This preserves angles and length ratios. The choice of side can reflect the image.
 
-**General basis** solves $d=ua+vb$ directly. An oblique basis can change angles and proportions.
+**General change of basis** expresses the displacement as $d=ua+vb$. The two scalar equations are
 
 $$
-\begin{bmatrix}a_x&b_x\\a_y&b_y\end{bmatrix}
-\begin{bmatrix}u\\v\end{bmatrix}
-=\begin{bmatrix}d_x\\d_y\end{bmatrix},
-\qquad
-(u,v)=\frac{(b_y d_x-b_x d_y,\ a_x d_y-a_y d_x)}{a_x b_y-a_y b_x}
+a_x u+b_x v=d_x,\qquad a_y u+b_y v=d_y.
 $$
+
+For a nonzero determinant $D$, Cramer's rule gives
+
+$$
+u=\frac{d_x b_y-d_y b_x}{D},\qquad v=\frac{a_x d_y-a_y d_x}{D}.
+$$
+
+In this system $I$ maps to $(1,0)$ and $J$ maps to $(0,1)$. An oblique basis can change angles and proportions.
 
 For example, take $O=(10,20)$, $I=(13,24)$, $J=(8,24)$ and $P=(11,28)$. Then $a=(3,4)$, $b=(-2,4)$ and $d=(1,8)=a+b$. The three modes return $(0.2,1.6)$, $(1.4,0.8)$ and $(1,1)$ respectively.
 
