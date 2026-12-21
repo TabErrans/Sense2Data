@@ -12,3 +12,5 @@ __pycache__/
 *.duckdb.wal
 *.mp4
 .env
+
+!/examples/reach.mp4
