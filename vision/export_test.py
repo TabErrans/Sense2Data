@@ -1,4 +1,4 @@
-"""Prueba de integración sin descargas ni datos de usuario."""
+"""Integration test without downloads or user data."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -34,5 +34,5 @@ with TemporaryDirectory() as directory, torch.no_grad():
     for name, reference, width in zip(names, expected, (384, 512), strict=True):
         assert reference.shape == (1, 17, width)
         torch.testing.assert_close(outputs[name], reference, atol=1e-4, rtol=1e-4)
-        print(name, tuple(reference.shape), "error máximo", (outputs[name] - reference).abs().max().item())
+        print(name, tuple(reference.shape), "maximum error", (outputs[name] - reference).abs().max().item())
 print(f"OK | MMPose {mmpose.__version__} | MMDeploy {mmdeploy.__version__} | CPU")

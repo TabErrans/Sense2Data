@@ -1,4 +1,4 @@
-"""Visor sin servidor. Los fotogramas se leen bajo demanda desde frames/."""
+"""Local viewer. Load frames on demand from frames/."""
 import base64
 import json
 import struct
@@ -33,7 +33,7 @@ def open_data(path):
             pass
         temp.cleanup()
         time.sleep(.1)
-    raise RuntimeError("La base está cambiando, vuelve a intentar la lectura")
+    raise RuntimeError("Database is changing. Retry the read")
 
 
 db = open_data(Path("/output") / sys.argv[1])
@@ -43,13 +43,17 @@ names = db.execute("SELECT keypoint_name FROM keypoint_dictionary ORDER BY keypo
 links = db.execute("SELECT start_keypoint,end_keypoint FROM skeleton_links ORDER BY link_id").fetchall()
 videos = db.execute(f"SELECT DISTINCT video FROM {src} ORDER BY video").fetchall()
 if len(names) != 133 or not videos:
-    raise ValueError("Se necesita un lote COCO WholeBody")
+    raise ValueError("Expected a COCO WholeBody batch")
 original = None
 if multi and Path("/output/poses.duckdb").is_file():
     original = duckdb.connect("/output/poses.duckdb", read_only=True)
-privacy = Path("/output/solo_pose.txt")
+privacy = Path("/output/pose_only.txt")
+if not privacy.exists():
+    privacy = Path("/output/solo_pose.txt")
 hidden = set(privacy.read_text().splitlines()) if privacy.is_file() else set()
-policy = Path("/output/pistas.json")
+policy = Path("/output/tracks.json")
+if not policy.exists():
+    policy = Path("/output/pistas.json")
 allowed = json.loads(policy.read_text()) if policy.exists() else {}
 hidden.update(allowed)
 series = []
@@ -58,7 +62,7 @@ for (name,) in videos:
         continue
     timeline = db.execute(f"SELECT frame,seconds,width,height FROM {src} WHERE video=? ORDER BY frame", [name]).fetchall()
     if any(i != r[0] or r[1] is None for i, r in enumerate(timeline)):
-        raise ValueError(f"Cronología incompleta en {name}")
+        raise ValueError(f"Incomplete timeline in {name}")
     processed = len(timeline)
     if original:
         digest = db.execute("SELECT sha256 FROM frame_index WHERE video=? LIMIT 1", [name]).fetchone()[0]
@@ -75,11 +79,11 @@ for (name,) in videos:
         if name in allowed and (not multi or track not in allowed[name]):
             continue
         if vis is None:
-            raise ValueError(f"Falta visibilidad en {name}, fotograma {i}")
+            raise ValueError(f"Missing visibility in {name}, frame {i}")
         index[i][track] = [len(payload), box, echo]
         payload.extend(struct.pack("<532f", *x, *y, *score, *vis))
     series.append(dict(name=name, private=name in hidden, processed=processed, stem=Path(name).stem, timeline=timeline, index=index,
                        data=base64.b64encode(payload).decode("ascii")))
 if not series:
-    raise ValueError("No hay vídeos habilitados para esta modalidad")
+    raise ValueError("No videos available for this mode")
 print(json.dumps(dict(names=[n[0] for n in names], links=links, videos=series, multi=multi)).replace("<", r"\u003c"))

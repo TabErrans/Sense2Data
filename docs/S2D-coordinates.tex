@@ -42,22 +42,21 @@ For frame $f\in\mathcal F$ and person $p\in\mathcal P_f$, each keypoint $k^{(f,p
 {\small\color{slate}Illustrative image coordinates. The positive $y$ axis points down.}
 \end{center}
 \sub{Choose the geometry before comparing movements}
-\textbf{Center and scale} keeps the camera axes. Use it to compare distances while retaining the original tilt. Only $O$ and $I$ are required.
+\textbf{Center and scale} uses the shoulder midpoint and shoulder width for the stored \texttt{x\_tilde} and \texttt{y\_tilde}. The query macro also supports a keypoint origin $O$ and a scale point $I$.
 
-\textbf{Orthonormal axes} aligns the first axis with $O$ to $I$. The second axis points toward the side containing $J$. Angles and length ratios are preserved.
+\textbf{Orthonormal axes} align the first axis with $O$ to $I$. The second axis points toward $J$'s side. Angles and length ratios are preserved.
 
-\textbf{Oblique basis} maps $I$ and $J$ to the unit axes. This is useful for measuring coefficients along two anatomical directions, but it can change angles and length ratios.
-\boxnote{\textbf{For centering and uniform scaling alone, choose \texttt{center}.} The camera axes are already orthonormal. No rotation or reflection is needed.}
+\textbf{Oblique basis} maps $I$ and $J$ to the unit axes. It can change angles and length ratios.
+\boxnote{Pixels increase downward. Stored coordinates increase upward. For shoulder midpoint $O$ and span $s$, $(\tilde x,\tilde y)=((x-x_o)/s,(y_o-y)/s)$.}
 \newpage
 \head{02}{Solving for local coordinates}{The same displacement expressed in three coordinate systems.}
-Let $d=P-O=(\Delta x,\Delta y)=(x-x_o,y-y_o)$ and $q=(\tilde x,\tilde y)^\top=(u,v)^\top$.
-The basis matrix $M_t$ has columns $a=\mathbf v_i=I-O$ and $b=\mathbf v_j=J-O$.
-Write $s=\|a\|_2$ and $D=\det M_t=a_x b_y-a_y b_x$. In the diagram $d=(1,3)$, $a=(3,4)$, $b=(-1,2)$, $s=5$ and $D=10$.
+Apply $R(x,y)=(x,-y)$ to each offset. Let $d=R(P-O)=(\Delta x,\Delta y)=(x-x_o,y_o-y)$ and $q=(u,v)^\top$. The columns of $M_t$ are $a=R(I-O)$ and $b=R(J-O)$.
+Write $s=\|a\|_2$ and $D=\det M_t$. In the diagram $d=(1,-3)$, $a=(3,-4)$, $b=(-1,-2)$, $s=5$ and $D=-10$.
 \sub{1 \quad Center and scale}
 Divide both components by the same positive length. In the example, one unit is five pixels.
 \[
-q=\frac{1}{s}d=\begin{bmatrix}0.2\\0.6\end{bmatrix},
-\qquad P=O+s q.
+q=\frac{1}{s}d=\begin{bmatrix}0.2\\-0.6\end{bmatrix},
+\qquad P=O+sR(q).
 \]
 \sub{2 \quad Build an orthonormal frame}
 Let $e_1=a/s$. Remove the part of $b$ parallel to $e_1$ and normalize what remains. This is the Gram--Schmidt construction.
@@ -67,9 +66,9 @@ r=b-(e_1^\top b)e_1,\qquad e_2=r/\|r\|_2,\qquad Q=[\,e_1\ e_2\,].
 The columns of $Q$ have unit length and are perpendicular, so $Q^\top Q=I_2$. Project onto them and use a single scale for both components.
 \[
 q=\frac{Q^\top d}{s}=
-\underbrace{\frac1{25}\begin{bmatrix}3&4\\-4&3\end{bmatrix}}_{A}
-\begin{bmatrix}1\\3\end{bmatrix}
-=\begin{bmatrix}0.6\\0.2\end{bmatrix},\qquad P=O+sQq.
+\underbrace{\frac1{25}\begin{bmatrix}3&-4\\-4&-3\end{bmatrix}}_{A}
+\begin{bmatrix}1\\-3\end{bmatrix}
+=\begin{bmatrix}0.6\\0.2\end{bmatrix},\qquad P=O+sR(Qq).
 \]
 This linear map sends $a$ to $(1,0)$. For any two points the transformed distance equals the original distance divided by $s$. If $D<0$, the choice of $J$ also reflects the axes.
 \sub{3 \quad Solve the full two-vector system}
@@ -81,8 +80,8 @@ Find $u,v$ such that $d=u a+v b$. For $D\ne 0$ the solution is unique.
 u=\frac{b_y\Delta x-b_x\Delta y}{D},\quad
 v=\frac{a_x\Delta y-a_y\Delta x}{D}.
 \]
-Here $3u-v=1$ and $4u+2v=3$, giving $(u,v)=(0.5,0.5)$. Recover the original point with $P=O+ua+vb$.
-\boxnote{\textbf{Linear or affine?} With fixed anchors the map $d\mapsto Ad$ is linear. Translating the origin makes $P\mapsto A(P-O)$ affine. Recomputing anchors in each frame changes the map over time.}
+Here $3u-v=1$ and $-4u-2v=-3$, giving $(u,v)=(0.5,0.5)$. Recover the original point with $P=O+R(ua+vb)$.
+\boxnote{\textbf{Linear or affine?} With fixed anchors the map $d\mapsto Ad$ is linear. Translating the origin makes $P\mapsto AR(P-O)$ affine. Recomputing anchors in each frame changes the map over time.}
 \newpage
 \head{03}{A wrist measured in DuckDB}{RTMPose-X WholeBody \quad / \quad reach.mp4 \quad / \quad frame 10}
 The example uses the subject's right shoulder as the origin. The left shoulder sets the scale. The right hip selects the second direction. Left and right refer to the subject.
@@ -97,9 +96,9 @@ $J$ & Right hip & 12 & 202.91 & 327.56\\
 $P$ & Right wrist & 10 & 60.18 & 118.34\\\bottomrule
 \end{tabular*}
 \end{center}
-The shoulder span is $122.34$ px. The wrist lies $120.57$ px left and $38.12$ px above the origin. With camera axes preserved, these offsets are $-0.985$ and $-0.312$ shoulder widths.
+The shoulder span is $122.34$ px. The wrist lies $120.57$ px left and $38.12$ px above the origin. With positive Y upward, these offsets are $-0.985$ and $0.312$ shoulder widths.
 \sub{Run the transformation}
-The table macro accepts zero-based IDs. The query returns the original coordinates and the transformed values together. The original measurements remain unchanged.
+The macro uses zero-based IDs and returns $u,v$ separately from stored midpoint coordinates. The query returns the original coordinates and the transformed values together. The original measurements remain unchanged.
 \begin{small}
 \begin{verbatim}
 SELECT person_id, track_id, x, y, u, v, unit_px, status
@@ -113,7 +112,7 @@ WHERE video = 'reach.mp4'
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrl@{}}
 \toprule
 Macro arguments & $u$ & $v$ & Interpretation\\\midrule
-\texttt{(6, 5)} & $-0.9855$ & $-0.3116$ & Camera axes\\
+\texttt{(6, 5)} & $-0.9855$ & $0.3116$ & Cartesian axes\\
 \texttt{(6, 5, 12, 'ortho')} & $-0.9877$ & $-0.3044$ & Shoulder-aligned axes\\
 \texttt{(6, 5, 12, 'basis')} & $-0.9460$ & $-0.2179$ & Oblique coefficients\\\bottomrule
 \end{tabular*}

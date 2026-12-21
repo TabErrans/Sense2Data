@@ -1,98 +1,43 @@
-# Licencias de Sense2Data (S2D)
+# Sense2Data licensing and provenance
 
-## Distribución pública
+## Public distribution
 
-La licencia pública general del código propio de Sense2Data es la **GNU General
-Public License, versión 3** (`GPL-3.0-only`). Se aplica a toda persona física
-o jurídica que no disponga de una autorización contractual alternativa.
-El texto íntegro está en [LICENSE](LICENSE) y en
-[LICENSES/GPL-3.0-only.txt](LICENSES/GPL-3.0-only.txt).
-La GPL permite el uso comercial conforme a sus condiciones.
+Sense2Data's own software is available under the **GNU General Public License, version 3 only** (`GPL-3.0-only`). This is the general license for individuals and organizations without separate contractual authorization. Commercial use is permitted under its terms. The complete text is in [LICENSE](LICENSE) and [LICENSES/GPL-3.0-only.txt](LICENSES/GPL-3.0-only.txt).
 
-## Concesión contractual a Alignerr
+## Contractual grant to Alignerr
 
-Mediante el acuerdo contractual firmado se concede una licencia alternativa
-[Mozilla Public License 2.0](LICENSES/MPL-2.0.txt) **no exclusiva e irrevocable**
-exclusivamente a **Alignerr, The Client y las filiales de The Client**, sin
-perjuicio de los derechos reconocidos a sus usuarios en el contrato firmado.
-El contrato determina las versiones, los componentes y los derechos cubiertos
-por esta concesión. La identidad del cliente se mantiene confidencial.
+Under the signed agreement, the **non-exclusive, irrevocable** alternative [Mozilla Public License 2.0](LICENSES/MPL-2.0.txt) grant applies specifically to **Alignerr, The Client and The Client’s affiliates**, without prejudice to the rights of their users under that agreement. The agreement determines the covered versions, components and rights. The identity of The Client remains confidential.
 
-Esta concesión contractual no constituye una oferta pública de Sense2Data bajo
-MPL-2.0. Incluir su texto en el repositorio tampoco otorga por sí solo esa
-licencia. La delimitación de los destinatarios de la concesión contractual
-no restringe los derechos de quienes reciban código conforme a la MPL-2.0.
+This contractual grant does not constitute a public MPL-2.0 offer. Including the license text here does not itself grant an alternative license. The identification of the direct contractual recipients does not restrict the rights of downstream recipients under MPL-2.0.
 
-## Otros acuerdos y compromisos previos
+## Other agreements
 
-Los titulares podrán negociar licencias alternativas con otros terceros
-mediante acuerdos específicos e independientes de la concesión anterior.
-**Bajo ningún concepto se concederán derechos exclusivos sobre el proyecto.**
-Se respetarán los derechos y compromisos adquiridos mediante acuerdos
-contractuales anteriores y las licencias ya otorgadas sobre versiones previas.
+Rights holders may negotiate separate alternative licenses with other parties. **No exclusive rights to the project will be granted.** Existing contractual commitments, rights already granted and licenses covering earlier releases remain in effect.
 
-## Procedencia y alcance
+## Component provenance
 
-| Componente | Procedencia y licencia pública | Situación para una entrega alternativa |
+| Component | Origin and public terms | Alternative licensing |
 |---|---|---|
-| Procesamiento y almacenamiento (`procesar.sh`, `vision/lote.py`, SQL y validación) | Implementación de S2D en Python, shell y DuckDB, GPL-3.0-only | Solo el código cuyos derechos estén acreditados y cubiertos por el acuerdo |
-| Visualización y análisis (`estudio.sh`, visor, dibujo, `R/`, `abrir_s2d.R`) | Código de S2D, GPL-3.0-only | Mismo criterio de titularidad y alcance |
-| Asociación temporal (`vision/echo.py`), integración y pruebas (`vision/multi.py`, `vision/test_multi.py`, `experiments/continuity.py` (prueba de continuidad basada en Hecho Pattern 1.1)) | Adaptación en Python de la función de comparación de Hecho Pattern e integración en S2D, GPL-3.0-only en esta distribución | Pendiente de delimitar y autorizar el material de Hecho Pattern. No presentar el seguimiento completo como autorizado bajo MPL-2.0 |
-| dfMaker | Línea independiente. No se ha identificado una incorporación de su código en esta versión | Ningún componente de dfMaker habilitado aquí por defecto |
-| Bibliotecas, imágenes de contenedor y modelos | Terceros, con sus respectivas licencias | No quedan relicenciados por S2D |
+| Processing, SQL, validation, visualization and R helpers | S2D implementation, GPL-3.0-only | Limited to rights held and covered by the agreement |
+| Tracking and tests in `vision/echo.py`, `vision/multi.py`, `vision/test_multi.py` and `experiments/continuity.py` | Python adaptation and integration of Hecho Pattern research, including a separate continuity experiment based on version 1.1. GPL-3.0-only in this distribution | Authorization for the relevant Hecho Pattern material is pending. Do not treat the full tracker as cleared for MPL-2.0 |
+| Synthetic demonstration | `examples/reach.cpp`, `examples/reach.mp4`, `docs/reach.png` and `docs/studio.png`, GPL-3.0-only | Subject to verified ownership and agreement scope |
+| Libraries, container images and model weights | Third-party materials under their respective terms | S2D does not relicense these materials |
 
-### Hecho Pattern / Echo Pattern TE
+### Hecho Pattern
 
-El [README](README.md#hecho-pattern-y-sense2data) recoge la autoría y el origen
-del ejemplo en Python. El proyecto original conserva su GPL-3.0. La autorización
-alternativa para una versión concreta está pendiente. Cualquier acuerdo deberá
-identificar la versión, los archivos y los derechos que concedan sus titulares,
-sin extenderse automáticamente a desarrollos futuros.
+See the [research credit](README.md#research-credit) for authorship and provenance. The original project retains its GPL-3.0 license. Any alternative authorization must identify the version, files and rights granted by the relevant rights holders. It does not automatically extend to future developments.
 
-### dfMaker
+### Dependencies and recordings
 
-La política propuesta contempla mantener dfMaker como línea independiente
-bajo GPL-3.0. La copia local revisada contiene la **GNU Affero GPL v3** en
-`LICENSE.md` y un aviso `AGPL-3.0-or-later` en `dfMaker.R`. Se deja constancia
-de esta diferencia para verificar la versión de origen antes de reutilizarla.
-Este documento no cambia la licencia de dfMaker.
+The [Containerfile](vision/Containerfile) and [dependency inventory](docs/dependencies.md) identify the runtime and optional tools. The [installer](process.sh) identifies the model weights. Review the applicable terms before redistributing weights or container images.
 
-El código sobre el que el titular disponga de todos los derechos necesarios
-podrá incorporarse a S2D bajo GPL-3.0-only y ofrecerse también bajo MPL-2.0
-por la vía contractual. Se registrarán los archivos y la autorización concreta.
-Las aportaciones de terceros requieren verificar su cobertura por separado.
+The photographic content of the [Studio screenshot](docs/studio-headstand.png) is shown for documentation and excluded from the software licenses. Requests for the original recordings are reviewed individually. This policy grants no rights to personal data, third-party datasets or original recordings.
 
-### Dependencias, modelos y datos
+## Before an alternative distribution
 
-El [Containerfile](vision/Containerfile) identifica la imagen de Python y las
-versiones instaladas, entre ellas PyTorch, Torchvision, OpenMMLab, OpenCV,
-NumPy, PyAV, DuckDB y ONNX Runtime. El seguimiento emplea SciPy. El cliente
-opcional de R utiliza DBI y duckdb. Cada dependencia conserva su licencia.
+1. Record the version or commit, included and excluded files, sources and rights holders.
+2. Check each contribution, pending permissions and prior commitments. A public GPL contribution alone does not establish permission to offer different terms.
+3. Keep the recipient, agreement, date, non-exclusive scope and evidence of authorization outside the public repository.
+4. Include applicable license texts and third-party notices. Exclude unauthorized material and review the files that integrate it before distribution.
 
-[procesar.sh](procesar.sh) identifica los pesos de RTMPose-X WholeBody
-(OpenMMLab) y Faster R-CNN MobileNet V3 Large 320 FPN (Torchvision).
-Sus condiciones de uso y redistribución se revisarán por separado antes de
-entregar pesos o imágenes de contenedor. Esta política no concede derechos
-sobre vídeos, fotografías, datos personales ni conjuntos de datos de terceros.
-
-## Registro previo a una entrega alternativa
-
-1. Identificar versión o commit, archivos incluidos y excluidos, origen y titulares.
-2. Verificar los derechos sobre cada aportación, las autorizaciones pendientes
-   y los acuerdos previos. Una contribución pública bajo GPL no acredita por
-   sí sola autorización para ofrecerla bajo otra licencia.
-3. Registrar destinatario, acuerdo aplicable, fecha, alcance no exclusivo y
-   referencia a la evidencia de autorización fuera del repositorio público.
-4. Adjuntar los avisos y textos aplicables a esa entrega y conservar los de
-   terceros. Si falta autorización, excluir el componente y revisar también
-   los archivos que lo integran antes de distribuir.
-
-Textos de referencia de los editores originales:
-[GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.txt) y
-[Mozilla MPL 2.0](https://www.mozilla.org/en-US/MPL/2.0/).
-
-## Captura de una grabación real
-
-La fotografía incluida en [la captura de Studio](docs/studio-headstand.png)
-se muestra como ejemplo documental y queda fuera de las licencias del software.
-El acceso a las grabaciones originales se evalúa previa solicitud específica.
+Official texts are available from [GNU](https://www.gnu.org/licenses/gpl-3.0.txt) and [Mozilla](https://www.mozilla.org/en-US/MPL/2.0/).

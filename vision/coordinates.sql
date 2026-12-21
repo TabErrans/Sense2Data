@@ -3,8 +3,8 @@ CREATE OR REPLACE MACRO s2d_coordinates(origin_id, i_id, j_id := NULL, mode := '
 WITH anchors AS (
     SELECT video, frame, /*track_field*/
            x[origin_id+1]::DOUBLE AS ox, y[origin_id+1]::DOUBLE AS oy,
-           x[i_id+1]::DOUBLE - ox AS a_x, y[i_id+1]::DOUBLE - oy AS a_y,
-           x[j_id+1]::DOUBLE - ox AS b_x, y[j_id+1]::DOUBLE - oy AS b_y
+           x[i_id+1]::DOUBLE - ox AS a_x, oy - y[i_id+1]::DOUBLE AS a_y,
+           x[j_id+1]::DOUBLE - ox AS b_x, oy - y[j_id+1]::DOUBLE AS b_y
     FROM frames
 ), axes AS (
     SELECT *, sqrt(a_x*a_x+a_y*a_y) AS unit_px, sqrt(b_x*b_x+b_y*b_y) AS length_j,
@@ -23,7 +23,7 @@ WITH anchors AS (
         ELSE 'ok' END AS status
     FROM axes
 ), offsets AS (
-    SELECT k.*, b.* EXCLUDE(video,frame/*track_key*/), k.x-ox AS dx, k.y-oy AS dy
+    SELECT k.*, b.* EXCLUDE(video,frame/*track_key*/), k.x-ox AS dx, oy-k.y AS dy
     FROM keypoints k JOIN basis b USING (video,frame/*track_key*/)
 )
 SELECT * EXCLUDE(dx,dy,length_j), mode AS coordinate_mode,

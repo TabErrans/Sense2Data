@@ -1,35 +1,35 @@
-# Dependencias y descargas de Sense2Data
+# Sense2Data dependencies and downloads
 
-Inventario de la imagen local CPU en Linux x86_64. Se verificó con Podman 6.2.1, Python 3.10.22 y `pip check`. Las listas finales son una captura del entorno probado. Las dependencias transitivas pueden cambiar al reconstruir la imagen.
+This Linux x86_64 CPU inventory was checked with Podman 6.2.1, Python 3.10.22 and `pip check`. The package lists describe the tested image. Transitive dependencies may change during rebuilds.
 
-## Qué necesita el equipo
+## Host requirements
 
-- Podman, un intérprete de shell POSIX y las utilidades habituales de Linux.
-- Firefox para la apertura automática. Con `./estudio.sh --no-open` se genera el visor sin abrirlo.
-- R, DBI y el paquete duckdb de R solo para análisis opcional. Los scripts de instalación no los descargan.
-- Los vídeos MP4 los aporta el usuario. S2D no descarga conjuntos de datos.
+- Rootless Podman, a POSIX shell and standard Linux utilities.
+- Firefox for automatic opening. Run `./studio.sh --no-open` to generate the HTML only.
+- R, DBI and duckdb for optional analysis. The installer does not install these on the host.
+- Local MP4 files. The repository includes a synthetic clip. Processing downloads no datasets.
 
-## Descargas de la primera instalación
+## First installation
 
-1. Docker Hub suministra la imagen base `docker.io/library/python:3.10-slim-bookworm`.
-2. Los repositorios Debian suministran índices, `libgl1`, `libglib2.0-0`, `libgomp1`, `gcc`, `libc6-dev` y dependencias.
-3. pip obtiene paquetes y dependencias de compilación desde PyPI y su almacenamiento, además del [índice CPU de PyTorch](https://download.pytorch.org/whl/cpu) y las [ruedas de OpenMMLab](https://download.openmmlab.com/mmcv/dist/cpu/torch2.1.0/index.html). Consulta el [Containerfile](../vision/Containerfile).
-4. [procesar.sh](../procesar.sh) descarga los pesos en volúmenes separados cuando faltan.
+1. Docker Hub supplies `docker.io/library/python:3.10-slim-bookworm`.
+2. Debian supplies package indexes, `libgl1`, `libglib2.0-0`, `libgomp1`, `gcc`, `libc6-dev` and dependencies.
+3. pip retrieves packages and build dependencies from PyPI, the [PyTorch CPU index](https://download.pytorch.org/whl/cpu) and [OpenMMLab wheels](https://download.openmmlab.com/mmcv/dist/cpu/torch2.1.0/index.html). See the [Containerfile](../vision/Containerfile).
+4. [The installer](../process.sh) downloads missing weights into separate volumes.
 
-| Peso | Cuándo se descarga | Tamaño aproximado | Volumen |
+| Model | Used for | Approximate size | Volume |
 |---|---|---:|---|
-| [RTMPose-X WholeBody](https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/rtmpose-x_simcc-coco-wholebody_pt-body7_270e-384x288-401dfc90_20230629.pth) | Instalación o procesamiento individual y multi | 227,2 MB | `s2d-x-test` |
-| [Faster R-CNN MobileNet V3 Large 320 FPN](https://download.pytorch.org/models/fasterrcnn_mobilenet_v3_large_320_fpn-907ea3f9.pth) | Solo con `--multi` al instalar o procesar | 77,8 MB | `s2d-detector` |
+| [RTMPose-X WholeBody](https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/rtmpose-x_simcc-coco-wholebody_pt-body7_270e-384x288-401dfc90_20230629.pth) | Pose estimation | 227.2 MB | `s2d-x-test` |
+| [Faster R-CNN MobileNet V3 Large 320 FPN](https://download.pytorch.org/models/fasterrcnn_mobilenet_v3_large_320_fpn-907ea3f9.pth) | Person detection | 77.8 MB | `s2d-detector` |
 
-La imagen local ocupa 2,46 GB, aparte de los pesos. El tamaño instalado no mide la transferencia por red. El consumo adicional de los PNG depende del lote.
+The installed image occupies about 2.46 GB excluding weights. Network transfer size varies. PNG storage depends on frame dimensions and count.
 
-## Qué se reutiliza
+## Reuse
 
-`./procesar.sh --install --multi` prepara ambos modelos. La ejecución comprueba la imagen y reutiliza las capas y los pesos disponibles. Una reconstrucción sin caché o la pérdida de un volumen puede requerir conexión. La inferencia y la generación del visor se ejecutan sin red. El visor usa archivos locales y debe regenerarse al cambiar la base.
+`./process.sh --install` prepares both models. Subsequent runs reuse cached layers and weights. Rebuilding without a cache or losing a volume may require internet access. Inference and Studio generation run offline. Regenerate the viewer when the database changes.
 
-La imagen incluye MMDeploy, MMDeploy Runtime, ONNX y ONNX Runtime para pruebas de exportación aunque el lote actual usa PyTorch. SciPy se instala indirectamente y se utiliza directamente en Echo Pattern. El seguimiento está incluido en el repositorio. No requiere descargar el proyecto externo ni instalar R o vegan.
+Batch inference uses PyTorch. MMDeploy, MMDeploy Runtime, ONNX and ONNX Runtime support export tests. Tracking uses SciPy and runs without an external checkout or R installation.
 
-## Python · 71 distribuciones instaladas
+## Python · 71 installed distributions
 
 ```text
 addict==2.4.0
@@ -105,9 +105,9 @@ xtcocotools==1.14.3
 yapf==0.43.0
 ```
 
-## Debian · paquetes de la imagen final
+## Debian · packages in the final image
 
-Incluye paquetes que ya venían en la base. No representa una lista de descargas adicionales ni de paquetes temporales de compilación.
+This includes packages inherited from the base image. Temporary build packages and extra download sizes are outside the scope of this list.
 
 ```text
 adduser	3.134

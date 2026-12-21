@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Detector COCO de personas, RTMPose-X por caja y asociación temporal."""
+"""COCO person detection, per-box RTMPose-X and temporal association."""
 import hashlib
 from pathlib import Path
 
@@ -11,9 +11,9 @@ import torch
 from mmpose.apis import inference_topdown
 from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_320_fpn
 
-from dibujo import overlay, write_png
+from drawing import overlay, write_png
 from echo import Tracker
-from lote import OUT, load_model, prepare
+from batch import OUT, load_model, prepare, shoulder_coordinates
 
 DETECTOR_SHA = "907ea3f91ff92242bc1baea8049276a3e76bca48ce7560bd268cc029f37977b5"
 
@@ -21,7 +21,7 @@ DETECTOR_SHA = "907ea3f91ff92242bc1baea8049276a3e76bca48ce7560bd268cc029f37977b5
 def detector():
     path = Path("/detector/person.pth")
     if hashlib.sha256(path.read_bytes()).hexdigest() != DETECTOR_SHA:
-        raise ValueError("Detector incorrecto")
+        raise ValueError("Detector SHA-256 mismatch")
     model = fasterrcnn_mobilenet_v3_large_320_fpn(weights=None, weights_backbone=None, box_nms_thresh=.5)
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
     return model.eval()
@@ -38,7 +38,7 @@ def detect(net, pose, image, threshold, max_people=0):
         order = np.argsort(-scores, kind="stable")[:max_people]
         boxes, scores = boxes[order], scores[order]
     if not len(boxes):
-        return []  # MMPose interpretaría una lista vacía como el fotograma completo.
+        return []  # MMPose interprets an empty list as a full-frame request.
     people = []
     for start in range(0, len(boxes), 4):
         batch = boxes[start:start+4]
@@ -49,7 +49,7 @@ def detect(net, pose, image, threshold, max_people=0):
             conf, vis = pred.keypoint_scores[0], pred.keypoints_visible[0]
             if (xy.shape != (133, 2) or conf.shape != (133,) or vis.shape != (133,)
                     or not all(np.isfinite(v).all() for v in (xy, conf, vis, box))):
-                raise ValueError("Predicción inválida")
+                raise ValueError("Invalid prediction")
             people.append(dict(box=box.astype(float), score=float(scores[len(people)]),
                                xy=xy, conf=conf, vis=vis, quality=np.minimum(conf, vis)))
     return people
@@ -90,7 +90,7 @@ def draw(image, people, target):
         x, y, u, v = map(int, p["box"])
         color = (80, 225, 255)
         cv2.rectangle(canvas, (x, y), (u, v), color, 2)
-        cv2.putText(canvas, f"T{p['track']}", (x+3, y+20), cv2.FONT_HERSHEY_SIMPLEX, .6, color, 2)
+        cv2.putText(canvas, f"IP{p['track']}", (x+3, y+20), cv2.FONT_HERSHEY_SIMPLEX, .6, color, 2)
     write_png(target, canvas)
 
 
@@ -105,7 +105,7 @@ def process_video(db, path, args, net, pose):
         (WHERE sha256<>? OR threshold<>? OR max_people<>?) FROM frame_index WHERE video=?""",
         [digest, args.threshold, args.max_people, video]).fetchone()
     if mismatch or (n and last != n-1):
-        raise ValueError(f"{video}: origen, umbral, límite de personas o continuidad incompatibles con la reanudación")
+        raise ValueError(f"{video}: input, threshold, detection cap or continuity changed. Cannot resume")
     tracker = restore(db, video, n)
     with av.open(str(path)) as clip:
         expected = clip.streams.video[0].frames
@@ -131,19 +131,19 @@ def process_video(db, path, args, net, pose):
                 db.execute("INSERT INTO frame_index VALUES (?,?,?,?,?,?,?,?,?)",
                            [video,i,digest,frame.time,frame.width,frame.height,len(people),args.threshold,args.max_people])
                 for j, p in enumerate(people):
-                    db.execute("INSERT INTO frames VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    db.execute("INSERT INTO frames VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                                [video,i,j,p["track"],p["box"].tolist(),p["score"],p["echo"],
                                 p["velocity"].tolist(),p["xy"][:,0].tolist(),p["xy"][:,1].tolist(),
-                                p["conf"].tolist(),p["vis"].tolist(),frame.time,frame.width,frame.height])
+                                p["conf"].tolist(),p["vis"].tolist(),frame.time,frame.width,frame.height, *shoulder_coordinates(*p["xy"].T)])
                 db.commit()
             if args.overlay:
                 draw(image, people, marked)
             if i % 32 == 0:
-                print(f"{video} {i+1}/{expected} · {len(people)} personas")
+                print(f"{video} {i+1}/{expected} · detections: {len(people)}")
         target = min(args.limit,expected) if args.limit else expected
         if not seen or (target and seen != target):
-            raise ValueError(f"Lectura incompleta de {video}")
-        print(f"{video} · {seen} fotogramas verificados")
+            raise ValueError(f"Incomplete video read for {video}")
+        print(f"{video} · {seen} frames verified")
 
 
 def run(args, files):

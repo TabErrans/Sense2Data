@@ -10,14 +10,14 @@ from shutil import copyfile
 from unittest.mock import patch
 
 import duckdb
-import lote
-from test_generador import GeneratorTest, prediction
+import batch
+from test_generator import GeneratorTest, prediction
 
 fixture = GeneratorTest("test_roundtrip")
 try:
     fixture.setUp()
-    with patch.object(lote, "inference_topdown", side_effect=[prediction(i) for i in range(3)]):
-        lote.process(fixture.args, fixture.root)
+    with patch.object(batch, "inference_topdown", side_effect=[prediction(i) for i in range(3)]):
+        batch.process(fixture.args, fixture.root)
     path = Path("/example/poses.duckdb")
     copyfile(fixture.db, path)
     with duckdb.connect(str(path), read_only=True) as db:

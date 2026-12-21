@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Seguimiento local por vídeo. La correlación describe forma, no identidad."""
+"""Track within a video. Correlation describes shape, not identity."""
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import pdist
 
 
 def echo(a, b):
-    # Estadístico r de Mantel sin prueba de significación. COCO body 0..16.
+    # Mantel r without significance testing. COCO body 0..16.
     valid = (a["quality"][:17] >= .3) & (b["quality"][:17] >= .3)
     if valid.sum() < 3:
         return None
@@ -50,7 +50,7 @@ class Tracker:
         if keys and people:
             scores = [[match_cost(self.active[k], p, frame) for p in people] for k in keys]
             costs = np.array([[s[0] for s in row] for row in scores])
-            # Una columna ficticia por pista permite rechazar correspondencias.
+            # One dummy column per track allows unmatched detections.
             matrix = np.column_stack((costs, np.full((len(keys), len(keys)), .68)))
             for i, j in zip(*linear_sum_assignment(matrix)):
                 if j < len(people) and costs[i, j] < .68:

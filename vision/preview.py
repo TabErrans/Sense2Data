@@ -1,4 +1,4 @@
-"""Inspecciona los vídeos montados y genera un visor HTML local."""
+"""Inspect mounted videos and build a local HTML preview."""
 import html
 import sys
 from pathlib import Path
@@ -27,9 +27,9 @@ for path in sorted(root.iterdir()):
                 height, width = frame.shape[:2]
             count += 1
         if not count or (expected > 0 and count != expected):
-            errors.append(f"{path.name} — {count} de {expected} fotogramas")
+            errors.append(f"{path.name} — {count} of {expected} frames")
             continue
-        info = f"{width} × {height} · {fps:.2f} fps · {count} fotogramas"
+        info = f"{width} × {height} · {fps:.2f} fps · {count} frames"
         print(path.name, info, file=sys.stderr)
         options.append(f'<option value="hopper/{quote(path.name)}" data-info="{info}">{html.escape(path.name)}</option>')
     finally:
@@ -38,19 +38,19 @@ for path in sorted(root.iterdir()):
 if errors:
     sys.exit("\n".join(errors))
 if not options:
-    sys.exit("No hay vídeos compatibles en hopper/.")
+    sys.exit("No compatible videos in hopper/.")
 
 print("""<!doctype html>
-<html lang="es"><meta charset="utf-8">
+<html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sense2Data · Visor</title>
+<title>Sense2Data · Preview</title>
 <style>
 body{background:#101820;color:#eee;font:1rem system-ui;max-width:1050px;margin:4vh auto;padding:0 4vw}
 h1{font-size:1.45rem}span{color:#65dfbd}
 select{font:inherit;padding:.6rem;max-width:100%;border-radius:.5rem}
 video{display:block;width:100%;max-height:68vh;background:black;border-radius:.6rem}
 </style>
-<h1><span>Sense2Data</span> / Visor</h1>
+<h1><span>Sense2Data</span> / Preview</h1>
 <label>Hopper <select>""", *options, """</select></label>
 <p aria-live="polite"></p>
 <video controls playsinline preload="metadata"></video>
@@ -62,6 +62,6 @@ function load(){
   player.src=menu.value;
 }
 menu.onchange=load;
-player.onerror=()=>info.textContent+=' · El navegador no pudo reproducir este archivo.';
+player.onerror=()=>info.textContent+=' · The browser could not play this file.';
 load();
 </script></html>""")

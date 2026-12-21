@@ -1,4 +1,4 @@
-"""COCO WholeBody. Puntos y conexiones sobre una copia de la imagen."""
+"""COCO WholeBody. Draw keypoints and links on an image copy."""
 import cv2
 import numpy as np
 

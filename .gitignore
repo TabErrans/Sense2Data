@@ -1,6 +1,6 @@
 /hopper/*
 !/hopper/.gitkeep
-/visor.html
+/preview.html
 /output/
 
 __pycache__/

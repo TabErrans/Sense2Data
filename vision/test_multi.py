@@ -34,7 +34,7 @@ class MultiTest(unittest.TestCase):
             schema(db, dict(keypoint_id2name=names, skeleton_links=[(5,6)]))
             for k, x in enumerate([0,100]):
                 db.execute("""INSERT INTO frames VALUES ('v',0,?,?,?,.9,NULL,[0,0],
-                           ?,?,?,?,0,320,240)""", [k,k+1,person(x)["box"].tolist(),
+                           ?,?,?,?,0,320,240,NULL,NULL)""", [k,k+1,person(x)["box"].tolist(),
                            list(range(133)),list(range(133)),[1]*133,[1]*133])
             tracks = restore(db, "v", 1).step(1,[person(99),person(2)])
             self.assertEqual([p["track"] for p in tracks],[2,1])
