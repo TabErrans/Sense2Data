@@ -90,3 +90,9 @@ sobre vídeos, fotografías, datos personales ni conjuntos de datos de terceros.
 Textos de referencia de los editores originales:
 [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.txt) y
 [Mozilla MPL 2.0](https://www.mozilla.org/en-US/MPL/2.0/).
+
+## Captura de una grabación real
+
+La fotografía incluida en [la captura de Studio](docs/studio-headstand.png)
+se muestra como ejemplo documental y queda fuera de las licencias del software.
+El acceso a las grabaciones originales se evalúa previa solicitud específica.

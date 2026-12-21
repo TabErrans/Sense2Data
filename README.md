@@ -52,7 +52,23 @@ cp -n examples/reach.mp4 hopper/reach.mp4
 
 On the tested CPU setup, the 60 frames yielded one track and 7,980 keypoint rows. Studio shows the original image with the estimated pose on the left and shoulder-aligned coordinates on the right. The curve below follows the angle at the right elbow. Click the screenshot to enlarge it.
 
-This [original 3D animation](examples/reach.cpp) uses no recorded footage. It exercises the full pipeline without establishing pose accuracy on real people. The clip and demonstration images are distributed under [GPL-3.0-only](LICENSE).
+This [original 3D animation](examples/reach.cpp) uses no recorded footage. It exercises the full pipeline without establishing pose accuracy on real people. The synthetic clip and its two images above are distributed under [GPL-3.0-only](LICENSE).
+
+## Reading Studio with a real recording
+
+[![Studio showing a headstand with estimated keypoints, a shoulder-aligned pose and the right elbow angle over time](docs/studio-headstand.png)](docs/studio-headstand.png)
+
+At frame **214** (7.15 s), the person is upside down. Studio aligns the shoulders by rotating the coordinates about 178°. The estimated right elbow angle stays at **97.3°** in both panels. Translation, rotation and uniform scaling preserve this angle.
+
+| Area | How to read the screenshot |
+|---|---|
+| Top controls | The selected origin is the shoulder midpoint. The angle selector uses the right shoulder, elbow and wrist. The selected point is the right wrist, ID 10. |
+| Left panel | The estimated skeleton overlays the camera image in pixels. The orange arc marks the elbow angle. The purple ring identifies the wrist. |
+| Right panel | The cross marks the origin. One unit equals the shoulder span, about 133 pixels here. The selected wrist is at approximately (−0.76, −0.64). The display clips the feet at this zoom. |
+| Playback and timeline | Step through frames or drag the slider. The vertical cursor links the displayed frame to the angle curve. Inspect isolated spikes against the image before interpreting them as movement. |
+| Point inspection | The bottom row reports confidence and visibility for the selected point. The visibility control filters the drawing and curve without changing the saved data. |
+
+This screenshot illustrates the single-person viewer. The original recordings are available **by specific request**, subject to individual review. They are excluded from this repository. The photographic content of this screenshot is outside the software license. Use [the synthetic clip](#from-an-mp4-to-studio) for automated tests and reproducible runs.
 
 ## Full batch and resumption
 
