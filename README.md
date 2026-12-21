@@ -19,7 +19,7 @@ podman --version
 
 The CPU image is `localhost/s2d-vision:cpu`. Initial downloads include RTMPose-X (~227 MB) and the multi-person detector (~78 MB). Downloads are checked against SHA-256 digests and stored in `s2d-x-test` and `s2d-detector`. See the [dependency inventory](docs/dependencias.md).
 
-Place your own MP4 files in `hopper/`. Check permissions and mask bystanders before processing. Podman mounts the input directory read-only and uses private SELinux labels (`:Z`). Inference runs offline.
+Place your own MP4 files in `hopper/`. Podman mounts the input directory read-only and uses private SELinux labels (`:Z`). Inference runs offline.
 
 ```sh
 ./procesar.sh --multi --limit 40 --png --overlay
@@ -66,6 +66,32 @@ Run `./estudio.sh --multi` again to refresh the snapshot. Repeat the processing 
 For example, `./procesar.sh --multi --max-people 4 --threshold 0.70 --video clip.mp4` caps detections at four. A cap can discard real people. Internal batches of four pose crops only control memory. The detector has its own limits. Archive previous outputs and start a fresh batch when changing detector settings or replacing a video under the same name.
 
 Omit `--multi` from installation, processing and Studio commands for a single full-frame pose. This creates `output/poses.duckdb` and `output/estudio.html`.
+
+## Generate a sample DuckDB file
+
+After installation, run [the offline example](examples/duckdb.sh) from the project root.
+
+```sh
+./examples/duckdb.sh
+```
+
+The example creates three synthetic frames at 25 fps and supplies deterministic test predictions to the single-person database writer. It runs without a camera, model inference or access to `hopper/`. It prints the path to a fresh `output/example.XXXXXX/poses.duckdb` and reopens the file to check the result.
+
+The writer stores one pose per frame in `frames`. The `keypoints` view expands the three poses into 399 rows (3 × 133). Run this query on the generated file to follow the right wrist.
+
+```sql
+SELECT frame, seconds, keypoint_name, x, y,
+       round(confidence, 2) AS confidence, round(visibility, 4) AS visibility
+FROM keypoints WHERE keypoint = 10 ORDER BY frame;
+```
+
+| frame | seconds | keypoint_name | x | y | confidence | visibility |
+|---:|---:|---|---:|---:|---:|---:|
+| 0 | 0.00 | right_wrist | 0 | 190 | 0.11 | 0.4805 |
+| 1 | 0.04 | right_wrist | 1 | 190 | 0.11 | 0.4805 |
+| 2 | 0.08 | right_wrist | 2 | 190 | 0.11 | 0.4805 |
+
+These artificial coordinates test storage and retrieval. They can fall outside the synthetic image.
 
 ## Query the observations
 
