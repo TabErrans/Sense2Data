@@ -1,5 +1,4 @@
 /hopper/*
-!/hopper/.gitkeep
 /preview.html
 /output/
 
@@ -13,4 +12,4 @@ __pycache__/
 *.mp4
 .env
 
-!/examples/reach.mp4
+!/hopper/reach.mp4

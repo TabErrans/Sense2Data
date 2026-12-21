@@ -20,7 +20,7 @@ Rights holders may negotiate separate alternative licenses with other parties. *
 |---|---|---|
 | Processing, SQL, validation, visualization and R helpers | S2D implementation, GPL-3.0-only | Limited to rights held and covered by the agreement |
 | Tracking and tests in `vision/echo.py`, `vision/multi.py`, `vision/test_multi.py` and `experiments/continuity.py` | Python adaptation and integration of Hecho Pattern research, including a separate continuity experiment based on version 1.1. GPL-3.0-only in this distribution | Authorization for the relevant Hecho Pattern material is pending. Do not treat the full tracker as cleared for MPL-2.0 |
-| Synthetic demonstration | `examples/reach.cpp`, `examples/reach.mp4`, `docs/images/reach.png` and `docs/images/studio.png`, GPL-3.0-only | Subject to verified ownership and agreement scope |
+| Synthetic demonstration | `examples/reach.cpp`, `hopper/reach.mp4`, `docs/images/reach.png` and `docs/images/studio.png`, GPL-3.0-only | Subject to verified ownership and agreement scope |
 | Libraries, container images and model weights | Third-party materials under their respective terms | S2D does not relicense these materials |
 
 ### Hecho Pattern
