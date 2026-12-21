@@ -46,7 +46,7 @@ podman logs -f s2d-lote
 
 Run `./estudio.sh --multi` again to refresh the snapshot. Repeat the processing command after interruption. The database commits each frame together with its detections, including empty frames. The container is removed when finished. Results remain in `output/`.
 
-| Processing option | Behavior |
+| Flag | Action |
 |---|---|
 | `--help`, `-h` | Print usage |
 | `--install [--multi]` | Prepare the image and weights without processing video |
