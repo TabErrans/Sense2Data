@@ -8,7 +8,7 @@ The first release focuses on vision. S2D estimates 133 COCO WholeBody keypoints 
 
 The dataset keeps the original measurements separate from the choice of coordinate system. For example, researchers can study a wrist movement in image pixels or relative to the shoulders using the same observations. They can change the reference points without running pose estimation again or opening the viewer.
 
-![Hopper receives MP4 files, MMPose estimates poses, Hecho Pattern supports tracking, an affine transform precedes DuckDB storage and Studio displays motion](docs/workflow.svg)
+![Hopper receives MP4 files, MMPose estimates poses, Hecho Pattern supports tracking, an affine transform precedes DuckDB storage and Studio displays motion](docs/images/workflow.svg)
 
 [Quick start](#quick-start) · [Tracking experiment](#tracking-experiment) · [Linear algebra](#linear-algebra) · [Vision and R](vision/README.md) · [Licensing](#licensing)
 
@@ -23,7 +23,7 @@ podman --version
 ./process.sh --test
 ```
 
-The CPU image is `localhost/s2d-vision:cpu`. Initial downloads include RTMPose-X (~227 MB) and the multi-person detector (~78 MB). Downloads are checked against SHA-256 digests and stored in `s2d-x-test` and `s2d-detector`. See the [dependency inventory](docs/dependencies.md).
+The CPU image is `localhost/s2d-vision:cpu`. Initial downloads include RTMPose-X (~227 MB) and the multi-person detector (~78 MB). Downloads are checked against SHA-256 digests and stored in `s2d-x-test` and `s2d-detector`. See the [dependency inventory](docs/text/dependencies.md).
 
 Place your own MP4 files in `hopper/`. Podman mounts the input directory read-only and uses private SELinux labels (`:Z`). Inference runs offline.
 
@@ -54,7 +54,7 @@ cp -n examples/reach.mp4 hopper/reach.mp4
 
 | Input frame | Studio after inference |
 |:---:|:---:|
-| <img src="docs/reach.png" alt="Synthetic character raising one hand" width="220"> | [![Studio showing the original frame, shoulder-centered skeleton and right elbow angle over time](docs/studio.png)](docs/studio.png) |
+| <img src="docs/images/reach.png" alt="Synthetic character raising one hand" width="220"> | [![Studio showing the original frame, shoulder-centered skeleton and right elbow angle over time](docs/images/studio.png)](docs/images/studio.png) |
 
 On the tested CPU setup, the 60 frames yielded one track and 7,980 keypoint rows. S2D Studio shows the original image with the estimated pose on the left and shoulder-centered coordinates on the right. The curve below follows the angle at the right elbow. Click the screenshot to enlarge it.
 
@@ -62,7 +62,7 @@ This [original 3D animation](examples/reach.cpp) uses no recorded footage. It ex
 
 ## Reading Studio with a real recording
 
-[![Studio showing a headstand with estimated keypoints, a shoulder-centered pose and the right elbow angle over time](docs/studio-headstand.png)](docs/studio-headstand.png)
+[![Studio showing a headstand with estimated keypoints, a shoulder-centered pose and the right elbow angle over time](docs/images/studio-headstand.png)](docs/images/studio-headstand.png)
 
 ### Data card · Frame 214
 
@@ -258,11 +258,11 @@ FROM s2d_coordinates(6, 5, 12, 'ortho')
 WHERE video = 'reach.mp4' AND frame = 10 AND keypoint = 10;
 ```
 
-Use `s2d_coordinates(6,5)` for centering or replace `'ortho'` with `'basis'` for the general system. Check `status` before analysis. Coincident anchors yield `zero_scale` and nearly collinear axes yield `degenerate_basis`. Both produce null coordinates. See the [illustrated guide](docs/S2D-coordinates.pdf) and [SQL implementation](vision/coordinates.sql).
+Use `s2d_coordinates(6,5)` for centering or replace `'ortho'` with `'basis'` for the general system. Check `status` before analysis. Coincident anchors yield `zero_scale` and nearly collinear axes yield `degenerate_basis`. Both produce null coordinates. See the [illustrated guide](docs/pdf/S2D-coordinates.pdf) and [SQL implementation](vision/coordinates.sql).
 
 ## Models and references
 
-- **Pose estimation.** The batch runs RTMPose-X at 384 × 288 with [OpenMMLab MMPose](https://github.com/open-mmlab/mmpose) 1.3.2 and PyTorch. See Jiang et al. (2023), [RTMPose: Real-Time Multi-Person Pose Estimation based on MMPose](https://arxiv.org/abs/2303.07399). The [download inventory](docs/dependencies.md) links to the exact WholeBody checkpoint. The [installer](process.sh) verifies its SHA-256 digest.
+- **Pose estimation.** The batch runs RTMPose-X at 384 × 288 with [OpenMMLab MMPose](https://github.com/open-mmlab/mmpose) 1.3.2 and PyTorch. See Jiang et al. (2023), [RTMPose: Real-Time Multi-Person Pose Estimation based on MMPose](https://arxiv.org/abs/2303.07399). The [download inventory](docs/text/dependencies.md) links to the exact WholeBody checkpoint. The [installer](process.sh) verifies its SHA-256 digest.
 - **Landmark definitions.** Jin et al. (ECCV 2020), [Whole-Body Human Pose Estimation in the Wild](https://github.com/jin-s13/COCO-WholeBody), describes the COCO-WholeBody convention for body, feet, face and hands.
 - **Person detection.** Multi-person mode uses [Torchvision Faster R-CNN MobileNetV3 Large 320 FPN](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.fasterrcnn_mobilenet_v3_large_320_fpn.html) before estimating each pose. S2D performs temporal association separately.
 - **Export check.** [OpenMMLab MMDeploy](https://github.com/open-mmlab/mmdeploy) is used in the separate [ONNX compatibility test](vision/README.md#check-the-runtime).

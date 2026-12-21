@@ -57,7 +57,7 @@ Without filters the query retains all points. A minimum visibility excludes pend
 
 ## Local coordinates
 
-The stored `x_tilde` and `y_tilde` use the shoulder midpoint, a single shoulder-width scale and positive Y upward. The [coordinate macro](coordinates.sql) computes `u` and `v` at query time for each pose. Check `status` before using the results. See the [worked example](../README.md#linear-algebra) and [illustrated PDF](../docs/S2D-coordinates.pdf).
+The stored `x_tilde` and `y_tilde` use the shoulder midpoint, a single shoulder-width scale and positive Y upward. The [coordinate macro](coordinates.sql) computes `u` and `v` at query time for each pose. Check `status` before using the results. See the [worked example](../README.md#linear-algebra) and [illustrated PDF](../docs/pdf/S2D-coordinates.pdf).
 
 ## Validation
 

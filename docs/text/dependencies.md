@@ -13,8 +13,8 @@ This Linux x86_64 CPU inventory was checked with Podman 6.2.1, Python 3.10.22 an
 
 1. Docker Hub supplies `docker.io/library/python:3.10-slim-bookworm`.
 2. Debian supplies package indexes, `libgl1`, `libglib2.0-0`, `libgomp1`, `gcc`, `libc6-dev` and dependencies.
-3. pip retrieves packages and build dependencies from PyPI, the [PyTorch CPU index](https://download.pytorch.org/whl/cpu) and [OpenMMLab wheels](https://download.openmmlab.com/mmcv/dist/cpu/torch2.1.0/index.html). See the [Containerfile](../vision/Containerfile).
-4. [The installer](../process.sh) downloads missing weights into separate volumes.
+3. pip retrieves packages and build dependencies from PyPI, the [PyTorch CPU index](https://download.pytorch.org/whl/cpu) and [OpenMMLab wheels](https://download.openmmlab.com/mmcv/dist/cpu/torch2.1.0/index.html). See the [Containerfile](../../vision/Containerfile).
+4. [The installer](../../process.sh) downloads missing weights into separate volumes.
 
 | Model | Used for | Approximate size | Volume |
 |---|---|---:|---|
