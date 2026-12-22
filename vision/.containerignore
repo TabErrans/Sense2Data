@@ -8,8 +8,6 @@
 !keypoints.sql
 !test/test_generator.py
 !test/validate.py
-!coordinates.sql
 !multi.py
-!echo.py
 !test/test_multi.py
 !persistence.py

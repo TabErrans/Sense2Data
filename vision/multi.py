@@ -14,7 +14,8 @@ from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_320_fpn
 from drawing import overlay, write_png
 from echo import Tracker
 from persistence import restore_tracks, filter_tracks
-from batch import OUT, load_model, prepare, shoulder_coordinates
+from batch import OUT, load_model, prepare
+from coordinates import shoulder_coordinates
 
 DETECTOR_SHA = "907ea3f91ff92242bc1baea8049276a3e76bca48ce7560bd268cc029f37977b5"
 

@@ -25,7 +25,7 @@ Process all MP4s in hopper/ by default. Resume completed frames automatically.
 HELP
     exit 0 ;;
   --test)
-    podman build -q --layers -t "$image" vision
+    ./scripts/build.sh
     exec podman run --rm --network none --read-only --cap-drop=all "$image" python -m unittest -v test_generator test_multi ;;
   --status) exec podman logs --tail 8 s2d-batch ;;
 esac
@@ -35,7 +35,7 @@ if podman container exists s2d-batch; then
 fi
 if [ "${1:-}" = --check ]; then
   shift
-  podman build -q --layers -t "$image" vision
+  ./scripts/build.sh
   exec podman run --rm --network none --read-only --cap-drop=all --userns=keep-id \
     -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$PWD/output:/output:ro,Z" -v "$PWD/hopper:/hopper:ro,Z" \
     "$image" python validate.py --multi "$@"
@@ -52,7 +52,7 @@ if [ "${1:-}" = "--background" ]; then
   mode="-d --rm"
 fi
 mkdir -p output
-podman build -q --layers -t "$image" vision
+./scripts/build.sh
 if ! podman run --rm --network none -v s2d-x-test:/models:ro "$image" test -s /models/x; then
   podman run --rm --read-only --cap-drop=all -v s2d-x-test:/models "$image" python -c '
 from pathlib import Path

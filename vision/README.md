@@ -10,7 +10,7 @@ Run `./vision/test/test_export.sh` to build the image and test export. The first
 podman run --rm --network none --read-only --cap-drop=all localhost/s2d-vision:cpu
 ```
 
-The test exports a randomly initialized RTMPose Tiny model to a temporary ONNX file. It compares both outputs from PyTorch and MMDeploy with ONNX Runtime on CPU using absolute and relative tolerances of 0.0001. It checks compatibility using synthetic input. The build context is limited to `vision/` and this test has no access to `hopper/`.
+The test exports a randomly initialized RTMPose Tiny model to a temporary ONNX file. It compares both outputs from PyTorch and MMDeploy with ONNX Runtime on CPU using absolute and relative tolerances of 0.0001. It checks compatibility using synthetic input. The build context is limited to `vision/`, `echo_pattern/` and `transformations/` and this test has no access to `hopper/`.
 
 ## Preview input video
 
@@ -40,7 +40,7 @@ The batch enables `model.head.decoder.decode_visibility`. SimCC produces both co
 
 ## Local coordinates
 
-The stored `x_tilde` and `y_tilde` use the shoulder midpoint, a single shoulder-width scale and positive Y upward. The [coordinate macro](coordinates.sql) computes `u` and `v` at query time for each pose. Check `status` before using the results. See the [worked example](../README.md#linear-algebra) and [illustrated PDF](../docs/pdf/S2D-coordinates.pdf).
+The [Python transformation](../transformations/coordinates.py) computes the stored `x_tilde` and `y_tilde` using the shoulder midpoint, a single shoulder-width scale and positive Y upward. The [coordinate macro](../transformations/coordinates.sql) computes `u` and `v` at query time for each pose. Check `status` before using the results. See the [worked example](../README.md#linear-algebra) and [illustrated PDF](../docs/pdf/S2D-coordinates.pdf).
 
 ## Validation
 

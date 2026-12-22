@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-podman build --layers -t localhost/s2d-vision:cpu vision
+./scripts/build.sh
 tmp=$(mktemp ./preview.XXXXXXXX)
 trap 'rm -f "$tmp"' EXIT
 privacy=output/pose_only.txt

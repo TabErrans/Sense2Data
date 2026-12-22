@@ -14,7 +14,7 @@ for flag in "$@"; do
 done
 target="output/s2d_studio.html"
 test -f "output/poses$suffix.duckdb" || { echo "Missing output/poses$suffix.duckdb" >&2; exit 1; }
-podman image exists "$image" || podman build -q --layers -t "$image" vision
+podman image exists "$image" || ./scripts/build.sh
 tmp=$(mktemp output/.studio.XXXXXX)
 trap 'rm -f "$tmp"' EXIT
 sed '/^<!--DATA-->/,$d' vision/studio.html > "$tmp"
