@@ -40,7 +40,7 @@ With fixed shoulders, raising the wrist by one shoulder width increases its tran
 
 [![Climb animation comparing pixel coordinates with a shoulder-centered skeleton. The right wrist is highlighted in gold.](docs/images/climb-affine.gif)](docs/text/mathematics.md#affine-transformation-for-computer-vision-data)
 
-Follow the gold wrist in `climb`. Blue dots show the 68 estimated facial landmarks in both views. The inset magnifies the transformed landmarks 2.4×. Estimates can be unreliable when the climber faces the wall. The left view shows a crop of the recording with coordinates measured in the full frame. On the right, the white shoulder midpoint stays at the origin and one grid step equals one shoulder width.
+Follow the gold wrist in `climb`. Blue dots show the 68 estimated facial landmarks in both views. The inset magnifies the transformed landmarks 2.4×. Estimates can be unreliable when the climber faces the wall. The grid on the left marks 50-pixel intervals in the original frame, with Y increasing downward. On the right, the white shoulder midpoint stays at the origin and one grid step equals one shoulder width.
 
 ## S2D Studio
 
