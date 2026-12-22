@@ -10,6 +10,24 @@ The [study database](../../output/databases/study.duckdb) contains 1,053,094 key
 
 ## Process your own videos
 
+Use `--input` first. The launcher accepts a single MP4 or the regular, non-hidden MP4 files directly inside a folder. It skips nested folders and symlink entries. Paths may be absolute or relative to your current directory. Each input path gets a separate study by default.
+
+Use the same `--study` name to combine recordings. For example, process one video, then add a directory and inspect the combined study.
+
+```sh
+./execution_scripts/process.sh --input "/data/first take.mp4" --study session1 --no-open
+./execution_scripts/process.sh --input "/data/more takes" --study session1
+./execution_scripts/process.sh --input "/data/more takes" --study session1 --check
+```
+
+The launcher prints the study path under `output/runs/`. For this example, open `output/runs/session1/studio/s2d_studio.html` directly or rebuild it with `./execution_scripts/studio.sh --database output/runs/session1/databases/poses_multi.duckdb`. Studio reads clean PNGs from the adjacent `frames/` directory. Each study has its own database, cache and viewer. These local results are unencrypted and ignored by Git.
+
+- Choose distinct video names within a study. The launcher standardizes the extension to `.mp4`. Repeating a command resumes the same files. Changed content under the same name requires a new study or filename.
+- Allow disk space for temporary input copies and extracted frames. Only the copies are mounted into Podman. The launcher removes them on exit.
+- Use `--limit 40` for a preview, then repeat without the limit to finish. Use `--check` on completed inputs. Use `--no-open` to generate the viewer on a machine without a browser.
+
+## Hopper input
+
 The CPU image is `localhost/s2d-vision:cpu`. Initial downloads include RTMPose-X (~227 MB) and the multi-person detector (~78 MB). Downloads are checked against SHA-256 digests and stored in `s2d-x-test` and `s2d-detector`. See the [dependency inventory](dependencies.md).
 
 Place your own MP4 files in `pipeline/hopper/`. Only the synthetic input is tracked by Git. The local climbing excerpt is optional. Reserve `reach.mp4` and `climb.mp4` for the two demonstration inputs. Podman mounts the input directory read-only and uses private SELinux labels (`:Z`). Inference runs offline.

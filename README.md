@@ -22,9 +22,18 @@ Run both commands from the repository root on Linux x86_64 with rootless Podman.
 
 The synthetic tests run offline. A successful run ends with `OK` in the test summary.
 
-[Process your first video](docs/text/studio.md#from-an-mp4-to-studio) · [Run a full batch](docs/text/processing.md#full-batch-and-resumption)
+### 3. Process your own videos
 
-![Hopper receives MP4 files, MMPose estimates poses, Echo Pattern supports tracking, an affine transform precedes DuckDB storage and Studio displays motion](docs/images/workflow.svg)
+Choose one MP4 or a folder of MP4s. Both commands save PNG frames, build a DuckDB database and open S2D Studio.
+
+```sh
+./execution_scripts/process.sh --input "/path/to/video.mp4"
+./execution_scripts/process.sh --input "/path/to/videos"
+```
+
+[Add videos to a study](docs/text/processing.md#process-your-own-videos) · [Studio walkthrough](docs/text/studio.md) · [Full batch](docs/text/processing.md#full-batch-and-resumption)
+
+![MP4 input → RTMPose-X pose estimation → affine transformation → Echo Pattern tracking → DuckDB → S2D Studio](docs/images/workflow.svg)
 
 ## Linear algebra
 

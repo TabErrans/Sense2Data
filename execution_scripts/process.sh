@@ -1,11 +1,16 @@
 #!/bin/sh
 set -eu
+caller=$PWD
 cd "$(dirname "$0")/.."
 image=localhost/s2d-vision:cpu
 case "${1:-}" in
   --help|-h)
     cat <<'HELP'
 Usage: ./execution_scripts/process.sh [--background] [--multi] [--video FILE ...] [flags]
+       ./execution_scripts/process.sh --input FILE_OR_DIRECTORY [--study NAME] [--no-open] [flags]
+--input PATH    Process an MP4 or directory into a local DuckDB, PNG frames and Studio.
+--study NAME    Add to a named study under output/runs/ (default per input path).
+--no-open       Generate Studio without opening the browser.
 Process all MP4s in pipeline/hopper/ by default. Resume completed frames automatically.
 --install       Prepare the image and model weights.
 --multi         Detect and track people (default in process.sh).
@@ -33,12 +38,19 @@ if podman container exists s2d-batch; then
   echo 'A batch is running. Use ./execution_scripts/process.sh --status' >&2
   exit 1
 fi
+hopper=$PWD/pipeline/hopper
+output=$PWD/output
+open=1
+if [ "${1:-}" = --input ]; then
+  . ./execution_scripts/input.sh
+fi
 if [ "${1:-}" = --check ]; then
   shift
   ./execution_scripts/build.sh
-  exec podman run --rm --network none --read-only --cap-drop=all --userns=keep-id \
-    -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$PWD/output:/output:ro,Z" -v "$PWD/pipeline/hopper:/hopper:ro,Z" \
+  podman run --rm --network none --read-only --cap-drop=all --userns=keep-id \
+    -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$output:/output:ro,Z" -v "$hopper:/hopper:ro,Z" \
     "$image" python validate.py --multi "$@"
+  exit 0
 fi
 if [ "${1:-}" = --install ]; then
   case "$*" in
@@ -51,7 +63,7 @@ if [ "${1:-}" = "--background" ]; then
   shift
   mode="-d --rm"
 fi
-mkdir -p output
+mkdir -p "$output"
 ./execution_scripts/build.sh
 if ! podman run --rm --network none -v s2d-x-test:/models:ro "$image" test -s /models/x; then
   podman run --rm --read-only --cap-drop=all -v s2d-x-test:/models "$image" python -c '
@@ -77,6 +89,13 @@ if [ "${1:-}" = --install ]; then
   echo "Podman image and model weights ready."
   exit 0
 fi
-exec podman run $mode --name s2d-batch --network none --read-only --cap-drop=all --security-opt=no-new-privileges \
-  --userns=keep-id -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$PWD/pipeline/hopper:/hopper:ro,Z" \
-  -v "$PWD/output:/output:Z" "$image" python -u batch.py --multi "$@"
+podman run $mode --name s2d-batch --network none --read-only --cap-drop=all --security-opt=no-new-privileges \
+  --userns=keep-id -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$hopper:/hopper:ro,Z" \
+  -v "$output:/output:Z" "$image" python -u batch.py --multi "$@"
+if [ "$output" != "$PWD/output" ]; then
+  database=$output/databases/poses_multi.duckdb
+  printf 'Database %s\n' "$database"
+  set -- --database "$database"
+  if [ "$open" = 0 ]; then set -- "$@" --no-open; fi
+  ./execution_scripts/studio.sh "$@"
+fi

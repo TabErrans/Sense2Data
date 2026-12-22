@@ -15,7 +15,7 @@
 - If several people are visible, choose an IP shown on the image using **Track** or its colored button above the timeline. Selecting a visible IP keeps the current frame. Selecting an absent IP jumps to its first observation.
 - With no detections, the timeline remains available. Missing measurements leave gaps. Lower **Minimum visibility** to inspect weaker estimates.
 
-For a specific file, run `./execution_scripts/studio.sh --database output/databases/poses_multi.duckdb`. Without Zenity or with `--no-open`, the default is `poses_multi.duckdb`. Each run replaces the local snapshot at `output/studio/s2d_studio.html`. Refresh the browser after regeneration.
+For a specific file, run `./execution_scripts/studio.sh --database output/databases/poses_multi.duckdb`. Without Zenity or with `--no-open`, the default is `poses_multi.duckdb`. The default snapshot is `output/studio/s2d_studio.html`. [Custom studies](processing.md#process-your-own-videos) each have a separate snapshot in `output/runs/<study>/studio/`. Refresh the browser after regeneration.
 
 **Photos are optional.** Studio looks for `frames/<video stem>/000000.png` beside the HTML. In an unprotected session, use **Choose frames folder** to select another matching directory of PNGs. Confirm that the images match your recording. The skeleton and measurements work without photographs.
 

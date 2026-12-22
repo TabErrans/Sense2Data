@@ -33,10 +33,14 @@ case "$database" in
 esac
 test -f "$database" || { echo "Missing database: $database" >&2; exit 1; }
 database=$(realpath -- "$database")
-target="output/studio/s2d_studio.html"
+output=$PWD/output
+case "$database" in
+  "$PWD"/output/runs/*/databases/poses_multi.duckdb) output=${database%/databases/poses_multi.duckdb} ;;
+esac
+target="$output/studio/s2d_studio.html"
 podman image exists "$image" || ./execution_scripts/build.sh
-mkdir -p output/studio
-tmp=$(mktemp output/studio/.studio.XXXXXX)
+mkdir -p "$output/studio"
+tmp=$(mktemp "$output/studio/.studio.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 sed '/^<!--DATA-->/,$d' pipeline/vision/studio.html > "$tmp"
 if [ "$database" = "$PWD/output/databases/poses_multi.duckdb" ] && podman container exists s2d-batch; then
@@ -44,16 +48,16 @@ if [ "$database" = "$PWD/output/databases/poses_multi.duckdb" ] && podman contai
 else
   test ! -f "$database.wal" || { echo "Close the database before opening its snapshot." >&2; exit 1; }
   podman run --rm -i --network none --read-only --cap-drop=all --userns=keep-id \
-    -v "$PWD/output:/output:ro,Z" -v "$database:/selected.duckdb:ro,Z" \
+    -v "$output:/output:ro,Z" -v "$database:/selected.duckdb:ro,Z" \
     "$image" python - /selected.duckdb < pipeline/vision/studio.py >> "$tmp"
 fi
 sed '1,/^<!--DATA-->/d' pipeline/vision/studio.html >> "$tmp"
 mv -T "$tmp" "$target"
-printf 'Open %s\n' "$PWD/$target"
+printf 'Open %s\n' "$target"
 if [ "$open" = 1 ]; then
-  if [ -f output/studio/photos.s2d ]; then
+  if [ -f "$output/studio/photos.s2d" ]; then
     exec node pipeline/vision/serve.mjs
   else
-    sh pipeline/vision/open_browser.sh "$PWD/$target" &
+    sh pipeline/vision/open_browser.sh "$target" &
   fi
 fi
