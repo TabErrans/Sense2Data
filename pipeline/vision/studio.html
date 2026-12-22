@@ -51,7 +51,7 @@ em{color:var(--amber);font:600 19px system-ui}#play{background:var(--mint);color
 <div class="row" id="custom" hidden></div>
 <div class="row" id="segments">
 <label>Period · detected people <select id="segment"></select></label>
-<button id="cut">Mark camera cut</button><small id="coverage"></small></div>
+<small id="coverage"></small></div>
 <div class="workspace">
 <aside aria-label="Display options">
 <div class="bar">Display</div>
@@ -164,7 +164,6 @@ function panel(id,pts,geo,W,H){
    let last=null;
    for(let i=Math.max(0,index-29);i<=index;i++){
     let p=xy(i,selected),f=geometry(i);
-    if(cuts.has(i))last=null;
     if(!mask(i,selected)||(right&&!f.s)){last=null;continue}
     const q=proj(right?f.apply(p):p);
     if(last){g.globalAlpha=1-(index-i)/30;line(last,q,"#cf9bff",3)}
@@ -226,7 +225,7 @@ function drawTrace(){
   let last=-2;
   g.beginPath();
   for(const [i,t] of points){
-   if(i===last+1&&!cuts.has(i))g.lineTo(X(i),Y(t));
+   if(i===last+1)g.lineTo(X(i),Y(t));
    else g.moveTo(X(i),Y(t));
    last=i
   }
@@ -249,8 +248,8 @@ function render(){
  text("time",fmt(clock(index))+" s  /  "+fmt(clock(count-1))+" s");
  text("inspect",names[k]+" · confidence "+fmt(score(index,k),3)+" · visibility "+fmt(vis(index,k),3)+" · shoulder span "+fmt(f.width,1)+" px");
  $("echoValue").hidden=!multi;
- if(multi)text("echoValue","Echo r · "+fmt(cuts.has(index)?null:entry(index)?.[2],5));
- if(multi)text("inspect","V"+views[index]+" · IP"+$("track").value+" · "+$("inspect").textContent+" · "+Object.keys(video.index[index]).length+" detected");
+ if(multi)text("echoValue","Echo r · "+fmt(entry(index)?.[2],5));
+ if(multi)text("inspect","IP"+$("track").value+" · "+$("inspect").textContent+" · "+Object.keys(video.index[index]).length+" detected");
  const warnings=[];
  if(video.private)warnings.push("Privacy · selected tracks only, photo hidden");
  if($("photo").checked&&photoIndex===index&&!photo)warnings.push("Photo unavailable");
@@ -261,8 +260,6 @@ function render(){
  if(multi){
    const active=ranges.findIndex(([a,b])=>index>=a&&index<=b);
    $("segment").selectedIndex=active+1;
-   $("cut").disabled=!index||index>=video.processed;
-   text("cut",cuts.has(index)?"Remove camera cut":"Mark camera cut");
  }
  if(entry(index)&&[5,6,...tri].some(j=>!mask(index,j)||vis(index,j)<.5||pose[j][0]<0||pose[j][1]<0||pose[j][0]>=W||pose[j][1]>=H))warnings.push("Check visibility or framing");
  text("warn",warnings.join(" · "));
@@ -276,31 +273,23 @@ function show(i){
  img.onload=img.onerror=()=>{if(token!==generation)return;loading=false;photoIndex=wanted;photo=img.naturalWidth?img:null;if(index!==wanted)show(index);else render()};
  img.src="frames/"+encodeURIComponent(video.stem)+"/"+String(wanted).padStart(6,"0")+".png"
 }
-let ranges=[],cuts=new Set(),views=[];
+let ranges=[];
 function segments(){
  $("segments").style.display=multi?"flex":"none";
- ranges=[];views=[];
- let shot=1;
+ ranges=[];
  for(let i=0;i<video.processed;i++){
-   if(cuts.has(i))shot++;
-   views.push(shot);
    const last=ranges[ranges.length-1],n=Object.keys(video.index[i]).length;
-   if(last&&last[2]===n&&!cuts.has(i))last[1]=i;
-   else ranges.push([i,i,n,shot])
+   if(last&&last[2]===n)last[1]=i;
+   else ranges.push([i,i,n])
  }
- text("coverage",video.processed+" / "+count+" frames processed · "+ranges.length+(ranges.length===1?" period":" periods")+" · "+shot+(shot===1?" view":" views"));
+ text("coverage",video.processed+" / "+count+" frames processed · "+ranges.length+(ranges.length===1?" period":" periods"));
  $("segment").replaceChildren(new Option("Full video",""));
- ranges.forEach(([a,b,n,shot],j)=>$("segment").add(new Option("V"+shot+" · T"+(j+1)+" · "+n+(n===1?" person":" people")+" · F "+a+"–"+b,a)));
+ ranges.forEach(([a,b,n],j)=>$("segment").add(new Option("T"+(j+1)+" · "+n+(n===1?" person":" people")+" · F "+a+"–"+b,a)));
 }
 $("segment").onchange=()=>{
  const i=+$("segment").value;
  if(!video.index[i][$("track").value]&&Object.keys(video.index[i]).length)$("track").value=Object.keys(video.index[i])[0];
  seek(i);recalc()
-};
-$("cut").onclick=()=>{
- if(!index||index>=video.processed)return;
- if(cuts.has(index))cuts.delete(index);else cuts.add(index);
- video.cuts=[...cuts];segments();recalc()
 };
 $("crop").onchange=render;
 function recalc(){
@@ -314,7 +303,6 @@ function recalc(){
 function stop(){playing=false;text("play","Play")}
 function change(i){
  stop();generation++;photoIndex=-1;loading=false;video=videos[+$("video").value];
- cuts=new Set(video.cuts||[]);
  $("photo").disabled=video.private;
  if(video.private){photo=null;$("photo").checked=false}
  else if($("photo").dataset.private==="1")$("photo").checked=true;

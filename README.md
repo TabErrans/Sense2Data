@@ -45,7 +45,6 @@ Open `output/studio/s2d_studio.html` in Firefox. Use `--no-open` to generate it 
 |---|---|
 | IP | A track within one video. The same color identifies its box and angle curve. A track can change identity. |
 | T | A consecutive period with a constant detection count, including zero. A simultaneous entry and exit can leave the count unchanged. |
-| V | A camera view. Mark the first frame of a new shot to split the displayed curves and start a period. Manual cuts last for the current session. |
 
 Use the arrow keys to step through frames and Space to play. Select a track to inspect it. Missing measurements leave gaps. The **Keypoints** control reveals individual markers. Studio omits ear-to-shoulder lines while retaining the anatomical dictionary.
 
