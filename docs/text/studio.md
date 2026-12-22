@@ -104,11 +104,11 @@ Each row of `frames` describes one person detected in one frame.
 | `bbox` | [63.40, 123.97, 343.70, 656.50] | Left, top, right and bottom edges of the detection box in image pixels. |
 | `bbox_score` | 0.9937 | Detector score for the person box. |
 | `velocity` | [−0.019, +0.368] | Change in box center [Δx, Δy] divided by the number of frames since the previous match, in pixels per frame. Right and down are positive. A new track starts at [0, 0]. |
-| `echo_r` | 0.99999 | Echo Pattern’s Mantel r, the unitless Pearson correlation between corresponding Euclidean distances among body points in the previous and current poses. Ranges from −1 to +1. A new track or an undefined correlation yields NULL. |
+| `echo_r` | 0.99999 | S2D pose similarity. Pearson correlation between two lists of within-pose distances, one per pose. Ranges from −1 to +1. A new track or an undefined correlation yields NULL. |
 
 **Reading this match.** From frame 213 to 214, the box center moved 0.019 pixels left and 0.368 pixels down. The relative pattern of distances between body points stayed almost identical. A person can move quickly while holding the same pose and still have an `echo_r` close to +1.
 
-The [tracker](../../pipeline/echo_pattern/echo.py) uses the **previous** velocity to predict the next box. It compares box overlap, center distance and pose similarity to assign detections. After a match, it updates velocity from the two observed centers. The original R implementation of Echo Pattern also runs 999 permutations to assess significance. S2D computes only the correlation coefficient for tracking. See the [tracking guide](tracking.md) for point selection and missing correlations.
+The [tracker](../../pipeline/echo_pattern/echo.py) uses the **previous** velocity to predict the next box. It compares box overlap, center distance and pose similarity to assign detections. After a match, it updates velocity from the two observed centers. Echo Pattern v1.1 uses a different metric. It averages the Euclidean distances between matching points across poses. That distance is not stored in `echo_r`. See the [tracking guide](tracking.md) for point selection and missing correlations.
 
 #### Right wrist
 

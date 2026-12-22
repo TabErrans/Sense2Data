@@ -6,7 +6,7 @@ from scipy.spatial.distance import pdist
 
 
 def echo(a, b):
-    # Mantel r without significance testing. COCO body 0..16.
+    # Correlate within-pose distance vectors for shared COCO body points 0..16.
     valid = (a["quality"][:17] >= .3) & (b["quality"][:17] >= .3)
     if valid.sum() < 3:
         return None

@@ -50,7 +50,7 @@ With Node.js 22 installed, run `./execution_scripts/studio.sh --serve` to explor
 
 ## Research credit
 
-[@George9g](https://github.com/George9g) and [@bHerreno](https://github.com/bHerreno) co-developed the underlying research in [Echo Pattern TE](https://github.com/TabErrans/echo_pattern_TE). @George9g also contributes to Sense2Data. The original R implementation and its research remain separate under GPL-3.0. S2D implements the Echo Pattern method in Python. Its continuity experiment draws on `track_all_ids()` from version 1.1 and uses its own normalization and scoring.
+[@George9g](https://github.com/George9g) and [@bHerreno](https://github.com/bHerreno) co-developed the underlying research in [Echo Pattern TE](https://github.com/TabErrans/echo_pattern_TE). @George9g also contributes to Sense2Data. The original R implementation and its research remain separate under GPL-3.0. The [Python continuity experiment](docs/text/tracking.md#python-continuity-experiment) draws on Echo Pattern v1.1. The default S2D tracker uses a separate pose similarity score.
 
 ## License
 
