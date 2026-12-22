@@ -7,7 +7,7 @@ main{max-width:1750px;margin:auto;padding:20px 3%}header,.row,.bar{display:flex;
 header{justify-content:space-between;margin-bottom:20px}h1{font-size:21px;margin:0;letter-spacing:-.7px}b,h1 span{color:var(--mint)}small,label{color:#afc0d0;font-size:12px}button,select,input{font:inherit;color:inherit;accent-color:var(--mint)}
 button,select,input[type=number]{background:#182433;border:1px solid #35475b;border-radius:7px;padding:8px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:var(--mint)}button:focus-visible,select:focus-visible{outline:2px solid var(--mint)}
 label select{display:block;color:#f4f7fb;font-size:14px;margin-top:5px;width:100%}
-.controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:14px 0}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}section{border:1px solid var(--line);border-radius:12px;background:#111b27;min-width:0;overflow:hidden}
 .bar{justify-content:space-between;padding:11px 15px;border-bottom:1px solid var(--line);font-weight:550}
 canvas{display:block;width:100%;height:clamp(290px,47vh,600px);cursor:crosshair;touch-action:pan-y}
@@ -20,6 +20,8 @@ em{color:var(--amber);font:600 19px system-ui}#play{background:var(--mint);color
 .row label,#range{font-size:14px;color:#e3edf8}
 .display-options label:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:4px 9px;border:1px solid #40536a;border-radius:7px;cursor:pointer}
 .display-options input[type=checkbox]{width:17px;height:17px}
+.playback{display:flex;align-items:stretch;gap:6px}
+#speed{width:5.7em;padding:4px 6px;font-size:14px}
 #scrub{flex:1;min-width:100px}#num{width:80px}.row{margin:13px 0}
 #inspect{font:13px monospace;color:#d4dfeb;overflow-wrap:anywhere}#warn{color:var(--amber)}details{margin-top:14px;color:#b9c9da;line-height:1.55}summary{cursor:pointer}
 @media(max-width:850px){.controls{grid-template-columns:1fr 1fr}canvas{height:340px}button{min-height:42px}}
@@ -46,7 +48,6 @@ em{color:var(--amber);font:600 19px system-ui}#play{background:var(--mint);color
 <label>Transformation<select id="mode"><option value="scale">Center and scale</option><option value="align">Align shoulders</option><option value="translate">Translate only · px</option></select></label>
 <label>2D joint angle<select id="angle"><option>Right elbow</option><option>Left elbow</option><option>Right shoulder</option><option>Left shoulder</option><option>Right knee</option><option>Left knee</option><option>Custom · A B C</option></select></label>
 <label>Inspect keypoint<select id="point"></select></label>
-<label>Speed<select id="speed"><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option></select></label>
 </div>
 <div class="row" id="custom" hidden></div>
 <div class="row" id="segments">
@@ -71,7 +72,11 @@ em{color:var(--amber);font:600 19px system-ui}#play{background:var(--mint);color
 <section><div class="bar">Local coordinates <em id="a1"></em></div><canvas id="right" aria-label="Transformed pose"></canvas><footer id="p1"></footer></section>
 </div>
 </div>
-<div class="row"><button id="play">Play</button><button id="back" aria-label="Previous">◀</button><button id="next" aria-label="Next">▶</button>
+<div class="row"><div class="playback"><button id="play">Play</button>
+<select id="speed" aria-label="Playback speed">
+<option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option>
+<option value="1">1×</option><option value="2">2×</option>
+</select></div><button id="back" aria-label="Previous">◀</button><button id="next" aria-label="Next">▶</button>
 <input id="scrub" type="range" min="0" aria-label="Frame"><input type="number" min="0" id="num" aria-label="Frame index"><span id="time"></span></div>
 <section><div class="bar"><span id="legend"></span><small id="range"></small></div><div id="tracks" class="row"></div><canvas id="trace" aria-label="Angle over time"></canvas></section>
 
