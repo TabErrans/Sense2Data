@@ -1,4 +1,6 @@
-# Sense2Data · S2D
+# ![Sense2Data (S2D)](docs/images/header.svg)
+
+[**Install**](#1-install) · [**Run tests**](#2-test) · [**Study v1**](https://github.com/TabErrans/Sense2Data/releases/tag/study-v1) · [**Licensing**](LICENSING.md)
 
 Sense2Data (S2D) explores how to turn signals such as video and audio into research datasets. The central question is what we can measure from a recording and how to keep each measurement linked to its source and time.
 
