@@ -8,7 +8,7 @@ The first release focuses on vision. S2D estimates 133 COCO WholeBody keypoints 
 
 The dataset keeps the original measurements separate from the choice of coordinate system. For example, researchers can study a wrist movement in image pixels or relative to the shoulders using the same observations. They can change the reference points without running pose estimation again or opening the viewer.
 
-![Hopper receives MP4 files, MMPose estimates poses, Hecho Pattern supports tracking, an affine transform precedes DuckDB storage and Studio displays motion](docs/images/workflow.svg)
+![Hopper receives MP4 files, MMPose estimates poses, Echo Pattern supports tracking, an affine transform precedes DuckDB storage and Studio displays motion](docs/images/workflow.svg)
 
 [Quick start](#quick-start) · [Studio guide](#using-s2d-studio) · [Video tutorial](docs/videos/studio-tour.mp4) · [Tracking experiment](#tracking-experiment) · [Linear algebra](#linear-algebra) · [Vision](pipeline/vision/README.md) · [Licensing](#licensing)
 
@@ -233,7 +233,7 @@ Before filtering in sample 002, IP6 appeared in frames 695 and 701. IP2 appeared
 
 ### Research credit
 
-[@George9g](https://github.com/George9g) and [@bHerreno](https://github.com/bHerreno) co-developed the underlying research in [Hecho Pattern (Echo Pattern TE)](https://github.com/TabErrans/echo_pattern_TE). @George9g also contributes to Sense2Data. The original research continues independently under GPL-3.0. S2D adapts the R function `echo_pattern()` in Python. The separate continuity experiment draws on `track_all_ids()` from version 1.1 and uses its own normalization and scoring. Authorization from @George9g for an MPL-2.0 release of a specific Hecho Pattern version remains pending.
+[@George9g](https://github.com/George9g) and [@bHerreno](https://github.com/bHerreno) co-developed the underlying research in [Echo Pattern TE](https://github.com/TabErrans/echo_pattern_TE). @George9g also contributes to Sense2Data. The original research continues independently under GPL-3.0. S2D adapts the R function `echo_pattern()` in Python. The separate continuity experiment draws on `track_all_ids()` from version 1.1 and uses its own normalization and scoring. Authorization from @George9g for an MPL-2.0 release of a specific Echo Pattern version remains pending.
 
 ## Linear algebra
 

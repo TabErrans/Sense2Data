@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="174" viewBox="0 0 1380 174" role="img" aria-labelledby="title">
-<title id="title">Hopper MP4 inputs to MMPose to Hecho Pattern tracking to affine transformation to DuckDB to Studio</title>
-<rect width="1380" height="174" rx="18" fill="#101c2c"/>
-<g fill="none" stroke="#69849c" stroke-width="2.5"><path d="M183 65h88l-8-8m8 8-8 8m150-8h88l-8-8m8 8-8 8m150-8h88l-8-8m8 8-8 8m150-8h88l-8-8m8 8-8 8m150-8h88l-8-8m8 8-8 8"/></g>
-<g transform="translate(78 30) scale(4)" shape-rendering="crispEdges">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="438" viewBox="0 0 690 336" role="img" aria-labelledby="title">
+<title id="title">From MP4 to S2D Studio via MMPose, Echo Pattern, affine transformation and DuckDB</title>
+<rect width="690" height="336" rx="16" fill="#101c2c"/>
+<path stroke="#30455b" d="M20 168H670"/>
+<g fill="none" stroke="#829eb7" stroke-width="2.5" stroke-linejoin="round">
+<path d="M195 62h70l-9-9m9 9-9 9 M425 62h70l-9-9m9 9-9 9 M195 238h70l-9-9m9 9-9 9 M425 238h70l-9-9m9 9-9 9"/>
+</g>
+<g transform="translate(78 32) scale(4)" shape-rendering="crispEdges">
 <path fill="#6693aa" d="M0 0h18v6h-2v3h-2v2h-3v5h-5v-5H4V9H2V6H0Z"/>
 <path fill="#c6e8ed" d="M0 0h18v3H0zM2 6h12v1H2zM4 8h6v1H4zM6 11h2v5H6z"/>
 <path fill="#263e59" d="M2 1h14v1H2zM13 3h5v3h-2v3h-2v2h-3v5H9v-6h3V8h2V6h-1z"/>
@@ -13,6 +16,8 @@
 <circle cx="345" cy="43" r="5" fill="#65e3c3"/>
 <path d="M544 79 L565 56 L587 64 L604 39" stroke-dasharray="4 6"/>
 <g fill="#101c2c"><circle cx="544" cy="79" r="6"/><circle cx="565" cy="56" r="6"/><circle cx="587" cy="64" r="6"/><circle cx="604" cy="39" r="6"/></g>
+</g>
+<g transform="translate(-690 176)" fill="none" stroke="#65e3c3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
 <path d="M770 76H842l-7-7m7 7-7 7M790 92V27l-7 7m7-7 7 7" stroke="#b3c5dc"/>
 <path d="M790 76l32-32m-10 0h10v10" stroke="#ffc974"/>
 <g transform="translate(460 0)">
@@ -21,17 +26,36 @@
 <path d="M763 63Q805 9 847 63Q805 117 763 63Z"/><circle cx="805" cy="63" r="15"/><circle cx="805" cy="63" r="5" fill="#65e3c3"/>
 </g>
 </g>
-<g font-family="DejaVu Sans,sans-serif" text-anchor="middle" fill="#eff6ff" font-size="21" font-weight="bold">
-<text x="115" y="126">Hopper</text>
-<text x="345" y="126">Pose estimation</text>
-<text x="575" y="126">Tracking</text>
-<text x="805" y="126">Affine transform</text>
-<text x="1035" y="126">DuckDB</text>
-<text x="1265" y="126">S2D Studio</text>
-<g font-size="15" font-weight="normal" fill="#b9cddd"><text x="115" y="150">MP4 input</text>
-<text x="345" y="150">MMPose · RTMPose-X</text>
-<text x="575" y="150">Hecho Pattern</text>
-<text x="805" y="150">Center · scale · Y up</text>
-<text x="1035" y="150">Pixels and local coordinates</text>
-<text x="1265" y="150">Motion review</text>
-</g></g></svg>
+<g font-family="DejaVu Sans,sans-serif" text-anchor="middle">
+<g transform="translate(115 0)">
+<text x="-84" y="33" font-size="15" font-weight="bold" fill="#92afc7">01</text>
+<text y="120" font-size="20" font-weight="bold" fill="#eff6ff">Hopper</text>
+<text y="145" font-size="17" fill="#cee0ee">MP4 input</text>
+</g>
+<g transform="translate(345 0)">
+<text x="-84" y="33" font-size="15" font-weight="bold" fill="#92afc7">02</text>
+<text y="120" font-size="20" font-weight="bold" fill="#eff6ff">Pose estimation</text>
+<text y="145" font-size="17" fill="#cee0ee">MMPose · RTMPose-X</text>
+</g>
+<g transform="translate(575 0)">
+<text x="-84" y="33" font-size="15" font-weight="bold" fill="#92afc7">03</text>
+<text y="120" font-size="20" font-weight="bold" fill="#eff6ff">Tracking</text>
+<text y="145" font-size="17" fill="#cee0ee">Echo Pattern</text>
+</g>
+<g transform="translate(115 176)">
+<text x="-84" y="33" font-size="15" font-weight="bold" fill="#92afc7">04</text>
+<text y="120" font-size="20" font-weight="bold" fill="#eff6ff">Affine transform</text>
+<text y="145" font-size="17" fill="#cee0ee">Center · scale · Y up</text>
+</g>
+<g transform="translate(345 176)">
+<text x="-84" y="33" font-size="15" font-weight="bold" fill="#92afc7">05</text>
+<text y="120" font-size="20" font-weight="bold" fill="#eff6ff">DuckDB</text>
+<text y="145" font-size="17" fill="#cee0ee">Pixel and local data</text>
+</g>
+<g transform="translate(575 176)">
+<text x="-84" y="33" font-size="15" font-weight="bold" fill="#92afc7">06</text>
+<text y="120" font-size="20" font-weight="bold" fill="#eff6ff">S2D Studio</text>
+<text y="145" font-size="17" fill="#cee0ee">Motion review</text>
+</g>
+</g>
+</svg>

@@ -11,7 +11,7 @@ The following files retain [GPL-3.0-only](LICENSES/GPL-3.0-only.txt) pending aut
 - `pipeline/vision/test/test_multi.py`
 - `pipeline/vision/test/continuity.py`
 
-These files adapt or integrate work from [Hecho Pattern](README.md#research-credit). Its original license remains unchanged. This distribution includes both licenses. Review both before redistributing the combined pipeline.
+These files adapt or integrate work from [Echo Pattern](README.md#research-credit). Its original license remains unchanged. This distribution includes both licenses. Review both before redistributing the combined pipeline.
 
 ## Study materials and dependencies
 
