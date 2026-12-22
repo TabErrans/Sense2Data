@@ -38,11 +38,13 @@ With fixed shoulders, raising the wrist by one shoulder width increases its tran
 
 [Observation matrix, affine map and change of basis](docs/text/mathematics.md) · [Illustrated PDF](docs/pdf/S2D-coordinates.pdf)
 
+[![Climb animation comparing pixel coordinates with a shoulder-centered skeleton. The right wrist is highlighted in gold.](docs/images/climb-affine.gif)](docs/text/mathematics.md#affine-transformation-for-computer-vision-data)
+
+Follow the gold wrist in `climb`. The left view shows a crop of the recording with coordinates measured in the full frame. On the right, the white shoulder midpoint stays at the origin and one grid step equals one shoulder width.
+
 ## S2D Studio
 
-With Node.js 22 installed, run `./execution_scripts/studio.sh --serve` to explore the included study without running inference. The left panel shows the camera view, the right panel shows the transformed pose and the curve tracks the elbow angle.
-
-[![Studio showing a headstand, a shoulder-centered pose and an elbow angle trace](docs/images/studio-headstand.png)](docs/text/studio.md#reading-studio-with-a-real-recording)
+With Node.js 22 installed, run `./execution_scripts/studio.sh --serve` to explore the included study without running inference.
 
 [Studio guide](docs/text/studio.md) · [19-second tutorial](docs/videos/studio-tour.mp4) · [Frame 214 data card](docs/text/studio.md#reading-studio-with-a-real-recording)
 
