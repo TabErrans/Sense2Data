@@ -47,7 +47,7 @@ if [ "$database" = "$PWD/output/databases/poses_multi.duckdb" ] && podman contai
   podman exec -i s2d-batch python - /output/databases/poses_multi.duckdb --snapshot < pipeline/vision/studio.py >> "$tmp"
 else
   test ! -f "$database.wal" || { echo "Close the database before opening its snapshot." >&2; exit 1; }
-  podman run --rm -i --network none --read-only --cap-drop=all --userns=keep-id \
+  podman run --rm -i --network none --read-only --cap-drop=all --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 \
     -v "$output:/output:ro,Z" -v "$database:/selected.duckdb:ro,Z" \
     "$image" python - /selected.duckdb < pipeline/vision/studio.py >> "$tmp"
 fi

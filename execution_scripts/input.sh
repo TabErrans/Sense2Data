@@ -29,6 +29,7 @@ done
 case "$study" in
   ''|[!a-zA-Z0-9]*|*[!a-zA-Z0-9_-]*) fail_input "Invalid study name. Start with a letter or digit and use letters, digits, - or _." ;;
 esac
+previous_umask=$(umask)
 umask 077
 output=$PWD/output/runs/$study
 [ ! -L "$PWD/output/runs" ] && [ ! -L "$output" ] || fail_input "Study directories cannot be symbolic links"
@@ -54,5 +55,9 @@ elif [ -f "$input" ]; then
   case "$input" in *.[mM][pP]4) stage_mp4 "$input" ;; esac
 fi
 [ "$found" = 1 ] || fail_input "No MP4 files found in $input"
-if [ "${1:-}" != --check ]; then set -- --png "$@"; fi
+if [ "${1:-}" != --check ]; then
+  mkdir -p "$output"
+  set -- --png "$@"
+fi
+umask "$previous_umask"
 printf 'Study %s\n' "$output"

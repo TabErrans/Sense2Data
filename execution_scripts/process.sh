@@ -47,7 +47,7 @@ fi
 if [ "${1:-}" = --check ]; then
   shift
   ./execution_scripts/build.sh
-  podman run --rm --network none --read-only --cap-drop=all --userns=keep-id \
+  podman run --rm --network none --read-only --cap-drop=all --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 \
     -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$output:/output:ro,Z" -v "$hopper:/hopper:ro,Z" \
     "$image" python validate.py --multi "$@"
   exit 0
@@ -90,7 +90,7 @@ if [ "${1:-}" = --install ]; then
   exit 0
 fi
 podman run $mode --name s2d-batch --network none --read-only --cap-drop=all --security-opt=no-new-privileges \
-  --userns=keep-id -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$hopper:/hopper:ro,Z" \
+  --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$hopper:/hopper:ro,Z" \
   -v "$output:/output:Z" "$image" python -u batch.py --multi "$@"
 if [ "$output" != "$PWD/output" ]; then
   database=$output/databases/poses_multi.duckdb

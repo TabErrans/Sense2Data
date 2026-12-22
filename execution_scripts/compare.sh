@@ -12,4 +12,4 @@ if [ "$#" -gt 0 ]; then
 else
   set -- localhost/s2d-vision:cpu python -
 fi
-exec podman run --rm -i --network none --read-only --cap-drop=all --userns=keep-id "$@" < pipeline/vision/test/continuity.py
+exec podman run --rm -i --network none --read-only --cap-drop=all --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 "$@" < pipeline/vision/test/continuity.py
