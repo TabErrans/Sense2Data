@@ -1,4 +1,4 @@
-/hopper/*
+/pipeline/hopper/*
 /preview.html
 /output/
 
@@ -12,7 +12,7 @@ __pycache__/
 *.mp4
 .env
 
-!/hopper/reach.mp4
+!/pipeline/hopper/reach.mp4
 
 /R/
 *.[Rr]

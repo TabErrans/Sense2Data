@@ -8,23 +8,23 @@ for flag in "$@"; do
   case "$flag" in
     --multi) suffix=_multi ;;
     --no-open) open=0 ;;
-    --help|-h) echo "Usage: ./scripts/studio.sh [--multi] [--no-open]"; exit 0 ;;
+    --help|-h) echo "Usage: ./execution_scripts/studio.sh [--multi] [--no-open]"; exit 0 ;;
     *) echo "Unknown flag: $flag" >&2; exit 2 ;;
   esac
 done
 target="output/s2d_studio.html"
 test -f "output/poses$suffix.duckdb" || { echo "Missing output/poses$suffix.duckdb" >&2; exit 1; }
-podman image exists "$image" || ./scripts/build.sh
+podman image exists "$image" || ./execution_scripts/build.sh
 tmp=$(mktemp output/.studio.XXXXXX)
 trap 'rm -f "$tmp"' EXIT
-sed '/^<!--DATA-->/,$d' vision/studio.html > "$tmp"
+sed '/^<!--DATA-->/,$d' pipeline/vision/studio.html > "$tmp"
 if podman container exists s2d-batch; then
-  podman exec -i s2d-batch python - "poses$suffix.duckdb" --snapshot < vision/studio.py >> "$tmp"
+  podman exec -i s2d-batch python - "poses$suffix.duckdb" --snapshot < pipeline/vision/studio.py >> "$tmp"
 else
 podman run --rm -i --network none --read-only --cap-drop=all --userns=keep-id \
-  -v "$PWD/output:/output:ro,Z" "$image" python - "poses$suffix.duckdb" < vision/studio.py >> "$tmp"
+  -v "$PWD/output:/output:ro,Z" "$image" python - "poses$suffix.duckdb" < pipeline/vision/studio.py >> "$tmp"
 fi
-sed '1,/^<!--DATA-->/d' vision/studio.html >> "$tmp"
+sed '1,/^<!--DATA-->/d' pipeline/vision/studio.html >> "$tmp"
 mv -T "$tmp" "$target"
 printf 'Open %s\n' "$PWD/$target"
 if [ "$open" = 1 ]; then

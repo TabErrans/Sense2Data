@@ -31,14 +31,14 @@ for path in sorted(root.iterdir()):
             continue
         info = f"{width} × {height} · {fps:.2f} fps · {count} frames"
         print(path.name, info, file=sys.stderr)
-        options.append(f'<option value="hopper/{quote(path.name)}" data-info="{info}">{html.escape(path.name)}</option>')
+        options.append(f'<option value="pipeline/hopper/{quote(path.name)}" data-info="{info}">{html.escape(path.name)}</option>')
     finally:
         cap.release()
 
 if errors:
     sys.exit("\n".join(errors))
 if not options:
-    sys.exit("No compatible videos in hopper/.")
+    sys.exit("No compatible videos in pipeline/hopper/.")
 
 print("""<!doctype html>
 <html lang="en"><meta charset="utf-8">

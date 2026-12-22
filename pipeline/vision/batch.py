@@ -99,7 +99,7 @@ def process(args, hopper=Path("/hopper")):
                    if p.suffix.lower() == ".mp4" and not p.is_symlink() and p.is_file()
                    and (not args.video or p.name in args.video))
     if not files or set(args.video) - {p.name for p in files}:
-        raise SystemExit("Check the MP4 filenames in hopper/")
+        raise SystemExit("Check the MP4 filenames in pipeline/hopper/")
     if getattr(args, "multi", False):
         from multi import run
         return run(args, files)

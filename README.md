@@ -10,7 +10,14 @@ The dataset keeps the original measurements separate from the choice of coordina
 
 ![Hopper receives MP4 files, MMPose estimates poses, Hecho Pattern supports tracking, an affine transform precedes DuckDB storage and Studio displays motion](docs/images/workflow.svg)
 
-[Quick start](#quick-start) · [Tracking experiment](#tracking-experiment) · [Linear algebra](#linear-algebra) · [Vision](vision/README.md) · [Licensing](#licensing)
+[Quick start](#quick-start) · [Tracking experiment](#tracking-experiment) · [Linear algebra](#linear-algebra) · [Vision](pipeline/vision/README.md) · [Licensing](#licensing)
+
+## Repository layout
+
+- `execution_scripts/` contains the shell commands for building, processing, validating and opening Studio.
+- `pipeline/` contains the video inputs in `hopper/` and the implementation in `vision/`, `echo_pattern/` and `transformations/`.
+- `output/` holds local results. Processing creates this directory automatically.
+- `docs/` contains documentation, figures and the coordinate reference.
 
 ## Quick start
 
@@ -19,17 +26,17 @@ The first installation needs internet access. Python and the inference dependenc
 
 ```sh
 podman --version
-./scripts/process.sh --install
-./scripts/process.sh --test
+./execution_scripts/process.sh --install
+./execution_scripts/process.sh --test
 ```
 
 The CPU image is `localhost/s2d-vision:cpu`. Initial downloads include RTMPose-X (~227 MB) and the multi-person detector (~78 MB). Downloads are checked against SHA-256 digests and stored in `s2d-x-test` and `s2d-detector`. See the [dependency inventory](docs/text/dependencies.md).
 
-Place your own MP4 files in `hopper/`. Git ignores everything in this folder except the bundled synthetic clip, `reach.mp4`. Keep that filename reserved for the demo. Podman mounts the input directory read-only and uses private SELinux labels (`:Z`). Inference runs offline.
+Place your own MP4 files in `pipeline/hopper/`. Git ignores everything in this folder except the bundled synthetic clip, `reach.mp4`. Keep that filename reserved for the demo. Podman mounts the input directory read-only and uses private SELinux labels (`:Z`). Inference runs offline.
 
 ```sh
-./scripts/process.sh --limit 40 --png --overlay
-./scripts/studio.sh
+./execution_scripts/process.sh --limit 40 --png --overlay
+./execution_scripts/studio.sh
 ```
 
 Open `output/s2d_studio.html` in Firefox. Use `--no-open` to generate it without launching a browser. The HTML embeds pose data and loads clean PNGs from `output/frames/`. Keep them together. Inputs and outputs are excluded from Git. Treat both as private.
@@ -44,11 +51,11 @@ Use the arrow keys to step through frames and Space to play. Select a track to i
 
 ## From an MP4 to Studio
 
-Try the included [three-second synthetic clip](hopper/reach.mp4) after installation. These commands run actual detection and pose estimation on the video. Run them in a fresh checkout to see only the demo in Studio.
+Try the included [three-second synthetic clip](pipeline/hopper/reach.mp4) after installation. These commands run actual detection and pose estimation on the video. Run them in a fresh checkout to see only the demo in Studio.
 
 ```sh
-./scripts/process.sh --video reach.mp4 --png
-./scripts/studio.sh
+./execution_scripts/process.sh --video reach.mp4 --png
+./execution_scripts/studio.sh
 ```
 
 | Input frame | Studio after inference |
@@ -99,12 +106,12 @@ The original recordings are available **by specific request**, subject to indivi
 ## Full batch and resumption
 
 ```sh
-./scripts/process.sh --background --threads 6 --png --overlay
-./scripts/process.sh --status
+./execution_scripts/process.sh --background --threads 6 --png --overlay
+./execution_scripts/process.sh --status
 podman logs -f s2d-batch
 ```
 
-Run `./scripts/studio.sh` again to refresh the snapshot. Repeat the processing command after interruption. The database commits each frame together with its detections, including empty frames. The container is removed when finished. Results remain in `output/`.
+Run `./execution_scripts/studio.sh` again to refresh the snapshot. Repeat the processing command after interruption. The database commits each frame together with its detections, including empty frames. The container is removed when finished. Results remain in `output/`.
 
 | Flag | Action |
 |---|---|
@@ -124,13 +131,13 @@ Run `./scripts/studio.sh` again to refresh the snapshot. Repeat the processing c
 | `--test` | Run isolated synthetic tests |
 | `--check [--sample]` | Validate a finished batch and optionally repeat sampled inference |
 
-For example, `./scripts/process.sh --max-people 4 --threshold 0.70 --video clip.mp4` caps detections at four. A cap can discard real people. Internal batches of four pose crops only control memory. The detector has its own limits. Archive previous outputs and start a fresh batch when changing detector settings or replacing a video under the same name.
+For example, `./execution_scripts/process.sh --max-people 4 --threshold 0.70 --video clip.mp4` caps detections at four. A cap can discard real people. Internal batches of four pose crops only control memory. The detector has its own limits. Archive previous outputs and start a fresh batch when changing detector settings or replacing a video under the same name.
 
 A track must also show both shoulders together in at least one frame. Each shoulder (COCO indices 5 and 6) needs confidence and visibility of at least 0.30. There is no minimum shoulder distance or third landmark requirement. Once confirmed, a track keeps its observations during partial occlusions.
 
 At the end of each run, filtering applies to the whole database, including previously processed videos. It counts observations across gaps, preserves frame numbers and updates detection counts, including zero. It never joins different IDs. Brief appearances can be genuine.
 
-To change the cutoff, run `./scripts/process.sh --min-track-frames 10`, then `./scripts/studio.sh`. Keep the private `output/.cache/` directory alongside the database locally. It stores excluded predictions for resuming, changing the cutoff and validating raw inference. The finished DuckDB file is sufficient for analysis. Refresh Studio after processing finishes to see the filtered tracks.
+To change the cutoff, run `./execution_scripts/process.sh --min-track-frames 10`, then `./execution_scripts/studio.sh`. Keep the private `output/.cache/` directory alongside the database locally. It stores excluded predictions for resuming, changing the cutoff and validating raw inference. The finished DuckDB file is sufficient for analysis. Refresh Studio after processing finishes to see the filtered tracks.
 
 Processing and Studio use the multi-person database even when one person is visible.
 
@@ -158,13 +165,13 @@ FROM frames ORDER BY video, frame, person_id LIMIT 20;
 
 The default tracker uses Faster R-CNN MobileNet V3 Large 320 FPN and RTMPose-X. It combines overlap loss (45%), predicted center distance (35%) and structural difference (20%) in a one-to-one assignment. Tracks tolerate eight missing frames.
 
-[Echo](echo_pattern/echo.py) computes the Pearson correlation between corresponding within-pose distance vectors, the Mantel statistic without a permutation test. It uses body points 0–16 with confidence and visibility of at least 0.30 in both poses. New tracks, fewer than three shared points or constant distances can yield a null `echo_r`. Missing correlations have neutral cost. Echo r measures structural similarity.
+[Echo](pipeline/echo_pattern/echo.py) computes the Pearson correlation between corresponding within-pose distance vectors, the Mantel statistic without a permutation test. It uses body points 0–16 with confidence and visibility of at least 0.30 in both poses. New tracks, fewer than three shared points or constant distances can yield a null `echo_r`. Missing correlations have neutral cost. Echo r measures structural similarity.
 
-Run the [experimental comparison](vision/test/continuity.py) after installation. The first command uses synthetic poses. The second requires a closed multi-person database and opens it read-only.
+Run the [experimental comparison](pipeline/vision/test/continuity.py) after installation. The first command uses synthetic poses. The second requires a closed multi-person database and opens it read-only.
 
 ```sh
-./scripts/compare.sh --test
-./scripts/compare.sh
+./execution_scripts/compare.sh --test
+./execution_scripts/compare.sh
 ```
 
 The experiment keeps a track eligible up to 30 frames after its last detection. It centers each pose on its box and divides by the box diagonal. It compares corresponding points by mean Euclidean distance, falling back to center distance when fewer than three reliable points overlap. A global assignment reuses as many active IDs as possible before creating more.
@@ -173,10 +180,10 @@ CSV columns compare stored and experimental track counts. Short tracks contain a
 
 ### Reviewing short tracks
 
-Run the [read-only track diagnostic](vision/test/track_evidence.sql) against a completed database with the DuckDB CLI.
+Run the [read-only track diagnostic](pipeline/vision/test/track_evidence.sql) against a completed database with the DuckDB CLI.
 
 ```sh
-duckdb -readonly output/poses_multi.duckdb < vision/test/track_evidence.sql
+duckdb -readonly output/poses_multi.duckdb < pipeline/vision/test/track_evidence.sql
 ```
 
 This separate diagnostic uses a three-point criterion for review only. The query flags tracks observed in fewer than five distinct frames. It also counts frames with at least three of the 17 body keypoints at or above 0.30 for both confidence and visibility. Observations need not be consecutive.
@@ -256,14 +263,14 @@ FROM s2d_coordinates(6, 5, 12, 'ortho')
 WHERE video = 'reach.mp4' AND frame = 10 AND keypoint = 10;
 ```
 
-Use `s2d_coordinates(6,5)` for centering or replace `'ortho'` with `'basis'` for the general system. Check `status` before analysis. Coincident anchors yield `zero_scale` and nearly collinear axes yield `degenerate_basis`. Both produce null coordinates. See the [illustrated guide](docs/pdf/S2D-coordinates.pdf) and [SQL implementation](transformations/coordinates.sql).
+Use `s2d_coordinates(6,5)` for centering or replace `'ortho'` with `'basis'` for the general system. Check `status` before analysis. Coincident anchors yield `zero_scale` and nearly collinear axes yield `degenerate_basis`. Both produce null coordinates. See the [illustrated guide](docs/pdf/S2D-coordinates.pdf) and [SQL implementation](pipeline/transformations/coordinates.sql).
 
 ## Models and references
 
-- **Pose estimation.** The batch runs RTMPose-X at 384 × 288 with [OpenMMLab MMPose](https://github.com/open-mmlab/mmpose) 1.3.2 and PyTorch. See Jiang et al. (2023), [RTMPose: Real-Time Multi-Person Pose Estimation based on MMPose](https://arxiv.org/abs/2303.07399). The [download inventory](docs/text/dependencies.md) links to the exact WholeBody checkpoint. The [installer](scripts/process.sh) verifies its SHA-256 digest.
+- **Pose estimation.** The batch runs RTMPose-X at 384 × 288 with [OpenMMLab MMPose](https://github.com/open-mmlab/mmpose) 1.3.2 and PyTorch. See Jiang et al. (2023), [RTMPose: Real-Time Multi-Person Pose Estimation based on MMPose](https://arxiv.org/abs/2303.07399). The [download inventory](docs/text/dependencies.md) links to the exact WholeBody checkpoint. The [installer](execution_scripts/process.sh) verifies its SHA-256 digest.
 - **Landmark definitions.** Jin et al. (ECCV 2020), [Whole-Body Human Pose Estimation in the Wild](https://github.com/jin-s13/COCO-WholeBody), describes the COCO-WholeBody convention for body, feet, face and hands.
 - **Person detection.** Multi-person mode uses [Torchvision Faster R-CNN MobileNetV3 Large 320 FPN](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.fasterrcnn_mobilenet_v3_large_320_fpn.html) before estimating each pose. S2D performs temporal association separately.
-- **Export check.** [OpenMMLab MMDeploy](https://github.com/open-mmlab/mmdeploy) is used in the separate [ONNX compatibility test](vision/README.md#check-the-runtime).
+- **Export check.** [OpenMMLab MMDeploy](https://github.com/open-mmlab/mmdeploy) is used in the separate [ONNX compatibility test](pipeline/vision/README.md#check-the-runtime).
 
 ## Licensing
 

@@ -19,8 +19,8 @@ Rights holders may negotiate separate alternative licenses with other parties. *
 | Component | Origin and public terms | Alternative licensing |
 |---|---|---|
 | Processing, SQL, validation and visualization | S2D implementation, GPL-3.0-only | Limited to rights held and covered by the agreement |
-| Tracking and tests in `echo_pattern/echo.py`, `vision/multi.py`, `vision/test/test_multi.py` and `vision/test/continuity.py` | Python adaptation and integration of Hecho Pattern research, including a separate continuity experiment based on version 1.1. GPL-3.0-only in this distribution | Authorization for the relevant Hecho Pattern material is pending. Do not treat the full tracker as cleared for MPL-2.0 |
-| Synthetic demonstration | `hopper/reach.mp4`, `docs/images/reach.png` and `docs/images/studio.png`, GPL-3.0-only | Subject to verified ownership and agreement scope |
+| Tracking and tests in `pipeline/echo_pattern/echo.py`, `pipeline/vision/multi.py`, `pipeline/vision/test/test_multi.py` and `pipeline/vision/test/continuity.py` | Python adaptation and integration of Hecho Pattern research, including a separate continuity experiment based on version 1.1. GPL-3.0-only in this distribution | Authorization for the relevant Hecho Pattern material is pending. Do not treat the full tracker as cleared for MPL-2.0 |
+| Synthetic demonstration | `pipeline/hopper/reach.mp4`, `docs/images/reach.png` and `docs/images/studio.png`, GPL-3.0-only | Subject to verified ownership and agreement scope |
 | Libraries, container images and model weights | Third-party materials under their respective terms | S2D does not relicense these materials |
 
 ### Hecho Pattern
@@ -29,7 +29,7 @@ See the [research credit](README.md#research-credit) for authorship and provenan
 
 ### Dependencies and recordings
 
-The [Containerfile](vision/Containerfile) and [dependency inventory](docs/text/dependencies.md) identify the runtime and optional tools. The [installer](scripts/process.sh) identifies the model weights. Review the applicable terms before redistributing weights or container images.
+The [Containerfile](pipeline/vision/Containerfile) and [dependency inventory](docs/text/dependencies.md) identify the runtime and optional tools. The [installer](execution_scripts/process.sh) identifies the model weights. Review the applicable terms before redistributing weights or container images.
 
 The photographic content of the [Studio screenshot](docs/images/studio-headstand.png) is shown for documentation and excluded from the software licenses. Requests for the original recordings are reviewed individually. This policy grants no rights to personal data, third-party datasets or original recordings.
 

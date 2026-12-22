@@ -5,8 +5,8 @@ image=localhost/s2d-vision:cpu
 case "${1:-}" in
   --help|-h)
     cat <<'HELP'
-Usage: ./scripts/process.sh [--background] [--multi] [--video FILE ...] [flags]
-Process all MP4s in hopper/ by default. Resume completed frames automatically.
+Usage: ./execution_scripts/process.sh [--background] [--multi] [--video FILE ...] [flags]
+Process all MP4s in pipeline/hopper/ by default. Resume completed frames automatically.
 --install       Prepare the image and model weights.
 --multi         Detect and track people (default in process.sh).
 --threshold N   Minimum detection score (default 0.60).
@@ -17,7 +17,7 @@ Process all MP4s in hopper/ by default. Resume completed frames automatically.
 --png           Save clean frames for Studio.
 --threads N     PyTorch threads (default 6).
 --limit N       First N frames per video (0 for all).
---video FILE    Exact filename in hopper/. Repeat to select more files.
+--video FILE    Exact filename in pipeline/hopper/. Repeat to select more files.
 --test          Run synthetic tests.
 --status        Show progress.
 --check         Validate the completed batch.
@@ -25,25 +25,25 @@ Process all MP4s in hopper/ by default. Resume completed frames automatically.
 HELP
     exit 0 ;;
   --test)
-    ./scripts/build.sh
+    ./execution_scripts/build.sh
     exec podman run --rm --network none --read-only --cap-drop=all "$image" python -m unittest -v test_generator test_multi ;;
   --status) exec podman logs --tail 8 s2d-batch ;;
 esac
 if podman container exists s2d-batch; then
-  echo 'A batch is running. Use ./scripts/process.sh --status' >&2
+  echo 'A batch is running. Use ./execution_scripts/process.sh --status' >&2
   exit 1
 fi
 if [ "${1:-}" = --check ]; then
   shift
-  ./scripts/build.sh
+  ./execution_scripts/build.sh
   exec podman run --rm --network none --read-only --cap-drop=all --userns=keep-id \
-    -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$PWD/output:/output:ro,Z" -v "$PWD/hopper:/hopper:ro,Z" \
+    -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$PWD/output:/output:ro,Z" -v "$PWD/pipeline/hopper:/hopper:ro,Z" \
     "$image" python validate.py --multi "$@"
 fi
 if [ "${1:-}" = --install ]; then
   case "$*" in
     --install|"--install --multi") ;;
-    *) echo "Usage: ./scripts/process.sh --install [--multi]" >&2; exit 2 ;;
+    *) echo "Usage: ./execution_scripts/process.sh --install [--multi]" >&2; exit 2 ;;
   esac
 fi
 mode=--rm
@@ -52,7 +52,7 @@ if [ "${1:-}" = "--background" ]; then
   mode="-d --rm"
 fi
 mkdir -p output
-./scripts/build.sh
+./execution_scripts/build.sh
 if ! podman run --rm --network none -v s2d-x-test:/models:ro "$image" test -s /models/x; then
   podman run --rm --read-only --cap-drop=all -v s2d-x-test:/models "$image" python -c '
 from pathlib import Path
@@ -78,5 +78,5 @@ if [ "${1:-}" = --install ]; then
   exit 0
 fi
 exec podman run $mode --name s2d-batch --network none --read-only --cap-drop=all --security-opt=no-new-privileges \
-  --userns=keep-id -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$PWD/hopper:/hopper:ro,Z" \
+  --userns=keep-id -v s2d-detector:/detector:ro -v s2d-x-test:/models:ro -v "$PWD/pipeline/hopper:/hopper:ro,Z" \
   -v "$PWD/output:/output:Z" "$image" python -u batch.py --multi "$@"
