@@ -6,7 +6,7 @@ This Linux x86_64 CPU inventory was checked with Podman 6.2.1, Python 3.10.22 an
 
 - Rootless Podman, a POSIX shell and standard Linux utilities.
 - Zenity for desktop file selection. Direct photo unlocking uses a local Node.js 22 server. Creating an archive also requires FFmpeg and Zenity.
-- Firefox for automatic opening. Run `./execution_scripts/studio.sh --no-open` to generate the HTML only.
+- Firefox for automatic opening, with Google Chrome or Chromium as a fallback. Run `./execution_scripts/studio.sh --no-open` to generate the HTML only.
 - Local MP4 files. The repository includes a synthetic clip. Processing downloads no datasets.
 
 ## First installation

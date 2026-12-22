@@ -45,7 +45,7 @@ The dataset keeps the original measurements separate from the choice of coordina
 
 ### Explore the included study
 
-With Node.js 22 and Firefox installed, run `./execution_scripts/studio.sh --serve`. The included snapshot opens without running inference. Choose **reach** for the synthetic arm movement or **climb** for the 150-frame climbing sequence. The five other recordings show skeletons and measurements with their photographs locked.
+With Node.js 22 installed, run `./execution_scripts/studio.sh --serve`. Studio opens the included snapshot in Firefox without running inference. If Firefox is unavailable, Studio looks for Google Chrome and then Chromium. Choose **reach** for the synthetic arm movement or **climb** for the 150-frame climbing sequence. The five other recordings show skeletons and measurements with their photographs locked.
 
 The [study database](output/databases/study.duckdb) contains 1,008,539 keypoint observations across seven videos. Open it read-only for analysis. To rebuild the viewer from this database with Podman, run `./execution_scripts/studio.sh --database output/databases/study.duckdb`. New processing runs use a separate working database, `output/databases/poses_multi.duckdb`.
 
@@ -75,13 +75,13 @@ Place your own MP4 files in `pipeline/hopper/`. Only the synthetic input is trac
 - If several people are visible, choose an IP shown on the image using **Track** or its colored button above the timeline. Selecting a visible IP keeps the current frame. Selecting an absent IP jumps to its first observation.
 - With no detections, the timeline remains available. Missing measurements leave gaps. Lower **Minimum visibility** to inspect weaker estimates.
 
-For a specific file, run `./execution_scripts/studio.sh --database output/databases/poses_multi.duckdb`. Without Zenity or with `--no-open`, the default is `poses_multi.duckdb`. Each run replaces the local snapshot at `output/studio/s2d_studio.html`. Refresh Firefox after regeneration.
+For a specific file, run `./execution_scripts/studio.sh --database output/databases/poses_multi.duckdb`. Without Zenity or with `--no-open`, the default is `poses_multi.duckdb`. Each run replaces the local snapshot at `output/studio/s2d_studio.html`. Refresh the browser after regeneration.
 
 **Photos are optional.** Studio looks for `frames/<video stem>/000000.png` beside the HTML. In an unprotected session, use **Choose frames folder** to select another matching directory of PNGs. Confirm that the images match your recording. The skeleton and measurements work without photographs.
 
 ### Protected photos in Studio
 
-Run `./execution_scripts/studio.sh --serve` from the project root to open the existing viewer in Firefox. Keep the terminal open. The local server binds to 127.0.0.1 and stops with Ctrl+C. When you select a database with the regular launcher and an archive exists, the server starts automatically.
+Run `./execution_scripts/studio.sh --serve` from the project root to open the existing viewer. Keep the terminal open. The local server binds to 127.0.0.1 and stops with Ctrl+C. When you select a database with the regular launcher and an archive exists, the server starts automatically.
 
 - Click **Unlock photos** and enter the passphrase. The viewer reads encrypted frames from `photos.s2d` on demand. **Lock photos** clears access. Reopening the page requires unlocking again. Studio does not store the passphrase.
 - Opening the HTML directly via `file://` still requires selecting the archive manually. This fallback works offline without a server.

@@ -35,5 +35,5 @@ const server=createServer((req,res)=>{
 server.listen(0,'127.0.0.1',()=>{
   const url='http://127.0.0.1:'+server.address().port+prefix;
   console.log(url);
-  if(!process.argv.includes('--no-open'))spawn('firefox',['--new-tab',url],{stdio:'ignore'}).on('error',()=>console.error('Open the address above in your browser.'));
+  if(!process.argv.includes('--no-open'))spawn('sh',['pipeline/vision/open_browser.sh',url],{stdio:['ignore','ignore','inherit']}).on('error',()=>console.error('Open the address above in your browser.'));
 });

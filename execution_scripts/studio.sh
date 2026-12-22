@@ -53,9 +53,7 @@ printf 'Open %s\n' "$PWD/$target"
 if [ "$open" = 1 ]; then
   if [ -f output/studio/photos.s2d ]; then
     exec node pipeline/vision/serve.mjs
-  elif command -v firefox >/dev/null 2>&1; then
-    firefox --new-tab "$PWD/$target" &
   else
-    echo "Firefox is unavailable. Open the path above in a browser." >&2
+    sh pipeline/vision/open_browser.sh "$PWD/$target" &
   fi
 fi
