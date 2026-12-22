@@ -24,7 +24,13 @@ jobs:
           persist-credentials: false
       - name: Check shell scripts and Studio server
         run: |
-          for script in execution_scripts/*.sh; do sh -n "$script"; done
+          for script in execution_scripts/*.sh; do
+            if head -n 1 "$script" | grep -q "bash$"; then
+              bash -n "$script"
+            else
+              sh -n "$script"
+            fi
+          done
           node --check pipeline/vision/serve.mjs
       - name: Prepare rootless Podman
         run: |
