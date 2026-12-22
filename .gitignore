@@ -27,3 +27,12 @@ __pycache__/
 *.[Rr]
 
 !/docs/videos/studio-tour.mp4
+
+# Reviewed study snapshot and encrypted archive index
+!/output/databases/
+/output/databases/*
+!/output/databases/study.duckdb
+!/output/studio/photos.json
+!/output/studio/s2d_studio.html
+*.s2d
+*.s2d.part*

@@ -80,7 +80,7 @@ if not series:
     raise ValueError("No videos available for this mode")
 data = dict(names=[n[0] for n in names], links=links, videos=series, multi=multi)
 directory = Path("/output/studio")
-if (directory / "photos.s2d").exists():
+if (directory / "photos.json").is_file() or (directory / "photos.s2d").exists():
     manifest = json.loads((directory / "photos.json").read_text())
     data["archive"] = manifest["archive"]
     for v in series:

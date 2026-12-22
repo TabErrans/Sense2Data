@@ -16,10 +16,18 @@ The dataset keeps the original measurements separate from the choice of coordina
 
 - `execution_scripts/` contains the shell commands for building, processing, validating and opening Studio.
 - `pipeline/` contains the video inputs in `hopper/` and the implementation in `vision/`, `echo_pattern/` and `transformations/`.
-- `output/` holds local results. Processing creates this directory automatically.
+- `output/` includes the reviewed study snapshot alongside ignored local processing results.
 - `docs/` contains documentation, figures and the coordinate reference.
 
 ## Quick start
+
+### Explore the included study
+
+With Node.js 22 and Firefox installed, run `./execution_scripts/studio.sh --serve`. The included snapshot opens without running inference. Choose **reach** for the synthetic arm movement or **climb** for the 150-frame climbing sequence. The five other recordings show skeletons and measurements with their photographs locked.
+
+The [study database](output/databases/study.duckdb) contains 1,008,539 keypoint observations across seven videos. Open it read-only for analysis. To rebuild the viewer from this database with Podman, run `./execution_scripts/studio.sh --database output/databases/study.duckdb`. New processing runs use a separate working database, `output/databases/poses_multi.duckdb`.
+
+### Process your own videos
 
 Run these commands from the repository root on Linux x86_64 with rootless Podman.
 The first installation needs internet access. Python and the inference dependencies run inside the container.
@@ -69,7 +77,18 @@ Run `./execution_scripts/studio.sh --serve` from the project root to open the ex
 
 To create the archive once, complete the batch with `--png` and run `./execution_scripts/package.sh`. Enter a unique passphrase twice in the local dialogs. Node.js 22 runs the local server and packaging code. Packaging also requires Zenity and FFmpeg. Back up the archive and its index before replacing either file.
 
-For distribution, review only `s2d_studio.html`, `photos.s2d`, `photos.json`, `frames/reach/` and `frames/climb/` under `output/studio/`. Git excludes generated outputs except these two PNG directories. Transfer large encrypted archives separately and send the passphrase through a separate channel.
+### Download encrypted photos
+
+The [study-v1 release](https://github.com/TabErrans/Sense2Data/releases/tag/study-v1) contains two encrypted archive parts. To download them, use an authenticated GitHub CLI account with repository access. Allow 5 GB of free space during assembly. From the repository root on Linux, run
+
+```sh
+./execution_scripts/download_photos.sh
+./execution_scripts/studio.sh --serve
+```
+
+The Bash script checks both parts and the reconstructed archive against [versioned SHA-256 checksums](execution_scripts/photos.sha256). It leaves an existing archive untouched and reports a mismatch if its contents differ. For offline assembly, place both parts in one directory and run `./execution_scripts/download_photos.sh --from-dir /path/to/parts`.
+
+Enter the passphrase only in **Unlock photos**. Access to the release and the passphrase are separate. The repository includes the Studio snapshot, photo index, study database and PNGs for reach and climb. Keep local working frames, overlays, caches and original recordings out of Git. Review changes to tracked snapshots before committing them.
 
 ## From an MP4 to Studio
 
@@ -86,7 +105,7 @@ Try the included [three-second synthetic clip](pipeline/hopper/reach.mp4) after 
 
 On the tested CPU setup, the 60 frames yielded one track and 7,980 keypoint rows. S2D Studio shows the original image with the estimated pose on the left and shoulder-centered coordinates on the right. The curve below follows the angle at the right elbow. Click the screenshot to enlarge it.
 
-This original 3D animation uses no recorded footage. It exercises the full pipeline without establishing pose accuracy on real people. The synthetic clip and its two images above are distributed under [GPL-3.0-only](LICENSE).
+This original 3D animation uses no recorded footage. It exercises the full pipeline without establishing pose accuracy on real people. The synthetic clip and its two images above are distributed under [MPL-2.0](LICENSE).
 
 ## Reading Studio with a real recording
 
@@ -296,4 +315,4 @@ Use `s2d_coordinates(6,5)` for centering or replace `'ortho'` with `'basis'` for
 
 ## Licensing
 
-The public license is [GPL-3.0-only](LICENSE). Under the signed agreement, a non-exclusive, irrevocable MPL-2.0 alternative is granted specifically to Alignerr, The Client and The Client’s affiliates, preserving user rights under that agreement. This contractual grant does not offer MPL-2.0 to the public. Other parties may negotiate separate non-exclusive terms. Prior commitments remain in force. No exclusive rights will be granted. Component rights and pending permissions are detailed in [LICENSING.md](LICENSING.md). Dependencies and models retain their own licenses.
+Original S2D software and documentation are licensed under the [Mozilla Public License 2.0](LICENSE). Four tracking and test files remain under GPL-3.0-only pending permission. [Licensing and provenance](LICENSING.md) lists these files and explains the separate terms for study materials and third-party dependencies.
