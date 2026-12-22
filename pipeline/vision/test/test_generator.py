@@ -51,6 +51,7 @@ class GeneratorTest(unittest.TestCase):
             batch.process(self.args, self.root)
             self.assertEqual(infer.call_count, 3)
         with duckdb.connect(self.db, read_only=True) as db:
+            self.assertEqual(db.table("keypoints").columns[:3], ["video", "frame", "seconds"])
             rows = db.execute("""SELECT frame,seconds,keypoint,x,y,confidence,visibility,keypoint_type
                                  FROM keypoints ORDER BY frame,keypoint""").fetchall()
             self.assertEqual(len(rows), 399)

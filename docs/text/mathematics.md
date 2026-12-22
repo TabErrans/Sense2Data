@@ -64,7 +64,7 @@ For example, take $O=(2,1)$, $I=(5,5)$, $J=(1,3)$ and $P=(3,4)$. Then $d=(1,-3)$
 Run this example on the multi-person database from `reach.mp4` to measure the right wrist relative to the shoulders and right hip.
 
 ```sql
-SELECT video, frame, person_id, track_id, keypoint, u, v, status
+SELECT video, frame, seconds, person_id, track_id, keypoint, u, v, status
 FROM s2d_coordinates(6, 5, 12, 'ortho')
 WHERE video = 'reach.mp4' AND frame = 10 AND keypoint = 10;
 ```

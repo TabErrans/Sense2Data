@@ -1,5 +1,5 @@
 CREATE OR REPLACE VIEW keypoints AS
-SELECT f.video, f.frame, /*person_fields*/ f.seconds, d.keypoint,
+SELECT f.video, f.frame, f.seconds, /*person_fields*/ d.keypoint,
        f.x[d.keypoint+1] AS x, f.y[d.keypoint+1] AS y,
        f.confidence[d.keypoint+1] AS confidence,
        d.keypoint_type, f.width, f.height,

@@ -59,7 +59,7 @@ Processing and Studio use the multi-person database even when one person is visi
 
 ## Query the observations
 
-In `output/databases/poses_multi.duckdb`, `frame_index` includes every processed frame. The `frames` table holds one row per detection. The `keypoints` view expands each pose into 133 rows.
+In `output/databases/poses_multi.duckdb`, `frame_index` includes every processed frame. The `frames` table holds one row per detection. The `keypoints` view expands each pose into 133 rows. Its first five columns are `video`, `frame`, `seconds`, `person_id` and `track_id`.
 
 ```sql
 -- Follow the right wrist in the bundled demo.
@@ -71,7 +71,7 @@ ORDER BY frame, track_id;
 SELECT video, min(people), max(people), count(*) AS frames
 FROM frame_index GROUP BY video;
 
-SELECT video, frame, person_id, track_id, bbox, bbox_score, echo_r
+SELECT video, frame, seconds, person_id, track_id, bbox, bbox_score, echo_r
 FROM frames ORDER BY video, frame, person_id LIMIT 20;
 ```
 
