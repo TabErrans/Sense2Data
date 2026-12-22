@@ -4,7 +4,7 @@ Follow the [installation and batch instructions](../README.md#quick-start) from 
 
 ## Check the runtime
 
-Run `./vision/test_export.sh` to build the image and test export. The first build requires internet access. Repeat the test offline with the following command.
+Run `./vision/test/test_export.sh` to build the image and test export. The first build requires internet access. Repeat the test offline with the following command.
 
 ```sh
 podman run --rm --network none --read-only --cap-drop=all localhost/s2d-vision:cpu
@@ -47,7 +47,7 @@ The stored `x_tilde` and `y_tilde` use the shoulder midpoint, a single shoulder-
 - `./scripts/process.sh --test` runs isolated synthetic tests.
 - `./scripts/process.sh --check` verifies hashes, dimensions, timestamps, point coverage, Cartesian reconstruction and connections after the multi-person database closes.
 - `./scripts/process.sh --check --sample` repeats inference at the beginning, middle and end of each video. It compares 133 points per pose with absolute tolerance 0.0001. Anatomical accuracy requires annotated references.
-- `./experiments/compare.sh --test` checks track recovery, one-to-one assignment and expiration with synthetic poses. See the [comparison protocol](../README.md#tracking-experiment).
+- `./scripts/compare.sh --test` checks track recovery, one-to-one assignment and expiration with synthetic poses. See the [comparison protocol](../README.md#tracking-experiment).
 
 ## Motion review
 

@@ -67,7 +67,7 @@ def validate(db, paths, output, model=None, net=None):
             path = cache_path(db, output)
             if path:
                 raw = raw.union(db.read_parquet(str(path)))
-            db.execute("CREATE TEMP VIEW raw_predictions AS SELECT * FROM raw")
+            db.execute("CREATE TEMP TABLE raw_predictions AS SELECT * FROM raw")
         mismatch = db.execute("""SELECT count(*) FROM frame_index i FULL OUTER JOIN
              (SELECT video,frame,count(*) AS n FROM frames GROUP BY video,frame) f
              USING(video,frame) WHERE i.people IS DISTINCT FROM coalesce(f.n,0)""").fetchone()[0]
@@ -109,7 +109,7 @@ def compare_multi(db, model, net, video, frame, image):
     settings = db.execute("SELECT threshold,max_people FROM frame_index WHERE video=? AND frame=?",
                           [video, frame]).fetchone()
     predicted = detect(net, model, image, *settings)
-    rows = db.execute("""SELECT x,y,confidence,visibility FROM frames
+    rows = db.execute("""SELECT x,y,confidence,visibility FROM raw_predictions
                          WHERE video=? AND frame=? ORDER BY person_id""", [video, frame]).fetchall()
     require(len(rows) == len(predicted), f"{video} frame {frame}: detection count changed")
     for row, person in zip(rows, predicted):

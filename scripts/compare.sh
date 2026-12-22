@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 case "${1:-}" in
   --test) set -- ;;
   '') set -- /output/poses_multi.duckdb ;;
-  *) echo "Usage: ./experiments/compare.sh [--test]" >&2; exit 2 ;;
+  *) echo "Usage: ./scripts/compare.sh [--test]" >&2; exit 2 ;;
 esac
 if [ "$#" -gt 0 ]; then
   test -f output/poses_multi.duckdb || { echo "Run ./scripts/process.sh first" >&2; exit 1; }
@@ -12,4 +12,4 @@ if [ "$#" -gt 0 ]; then
 else
   set -- localhost/s2d-vision:cpu python -
 fi
-exec podman run --rm -i --network none --read-only --cap-drop=all --userns=keep-id "$@" < experiments/continuity.py
+exec podman run --rm -i --network none --read-only --cap-drop=all --userns=keep-id "$@" < vision/test/continuity.py

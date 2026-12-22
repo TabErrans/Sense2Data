@@ -160,11 +160,11 @@ The default tracker uses Faster R-CNN MobileNet V3 Large 320 FPN and RTMPose-X. 
 
 [Echo](vision/echo.py) computes the Pearson correlation between corresponding within-pose distance vectors, the Mantel statistic without a permutation test. It uses body points 0–16 with confidence and visibility of at least 0.30 in both poses. New tracks, fewer than three shared points or constant distances can yield a null `echo_r`. Missing correlations have neutral cost. Echo r measures structural similarity.
 
-Run the [experimental comparison](experiments/continuity.py) after installation. The first command uses synthetic poses. The second requires a closed multi-person database and opens it read-only.
+Run the [experimental comparison](vision/test/continuity.py) after installation. The first command uses synthetic poses. The second requires a closed multi-person database and opens it read-only.
 
 ```sh
-./experiments/compare.sh --test
-./experiments/compare.sh
+./scripts/compare.sh --test
+./scripts/compare.sh
 ```
 
 The experiment keeps a track eligible up to 30 frames after its last detection. It centers each pose on its box and divides by the box diagonal. It compares corresponding points by mean Euclidean distance, falling back to center distance when fewer than three reliable points overlap. A global assignment reuses as many active IDs as possible before creating more.
@@ -173,10 +173,10 @@ CSV columns compare stored and experimental track counts. Short tracks contain a
 
 ### Reviewing short tracks
 
-Run the [read-only track diagnostic](experiments/track_evidence.sql) against a completed database with the DuckDB CLI.
+Run the [read-only track diagnostic](vision/test/track_evidence.sql) against a completed database with the DuckDB CLI.
 
 ```sh
-duckdb -readonly output/poses_multi.duckdb < experiments/track_evidence.sql
+duckdb -readonly output/poses_multi.duckdb < vision/test/track_evidence.sql
 ```
 
 This separate diagnostic uses a three-point criterion for review only. The query flags tracks observed in fewer than five distinct frames. It also counts frames with at least three of the 17 body keypoints at or above 0.30 for both confidence and visibility. Observations need not be consecutive.
