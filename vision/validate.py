@@ -48,6 +48,16 @@ def validate(db, paths, output, model=None, net=None):
         require(links == [tuple(pair) for pair in model.dataset_meta["skeleton_links"]],
                 "Skeleton links differ from model metadata")
     if multi:
+        from persistence import cache_path
+        minimum = db.execute("SELECT value FROM s2d_metadata WHERE name='min_track_frames'").fetchone()
+        if minimum:
+            require(not db.execute("SELECT 1 FROM frames GROUP BY video,track_id HAVING count(DISTINCT frame) < ? LIMIT 1", [int(minimum[0])]).fetchone(), "Short track retained")
+        if model is not None:
+            raw = db.table("frames")
+            path = cache_path(db, output)
+            if path:
+                raw = raw.union(db.read_parquet(str(path)))
+            db.execute("CREATE TEMP VIEW raw_predictions AS SELECT * FROM raw")
         mismatch = db.execute("""SELECT count(*) FROM frame_index i FULL OUTER JOIN
              (SELECT video,frame,count(*) AS n FROM frames GROUP BY video,frame) f
              USING(video,frame) WHERE i.people IS DISTINCT FROM coalesce(f.n,0)""").fetchone()[0]

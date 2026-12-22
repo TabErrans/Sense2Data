@@ -57,3 +57,22 @@ class MultiTest(unittest.TestCase):
             result = detect(net,None,image,.6,2)
             self.assertEqual(len(result),2)
             self.assertAlmostEqual(result[0]["score"],.99)
+
+    def test_minimum_track_frames(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from persistence import filter_tracks, restore_tracks
+        with TemporaryDirectory() as tmp, duckdb.connect(":memory:") as db:
+            root = Path(tmp)
+            db.execute("CREATE TABLE s2d_metadata(name VARCHAR PRIMARY KEY, value VARCHAR)")
+            db.execute("CREATE TABLE frames(video VARCHAR, frame INT, track_id INT)")
+            db.execute("CREATE TABLE frame_index(video VARCHAR, frame INT, people INT)")
+            db.execute("INSERT INTO frames SELECT 'a', 2*i, 1 FROM range(5) t(i)")
+            db.execute("INSERT INTO frames SELECT 'b', i, 1 FROM range(4) t(i)")
+            db.execute("INSERT INTO frame_index SELECT video,frame,1 FROM frames")
+            self.assertEqual(len(filter_tracks(db, root, 5)), 4)
+            self.assertEqual(db.execute("SELECT DISTINCT video FROM frames").fetchall(), [('a',)])
+            self.assertEqual(db.execute("SELECT count(*),sum(people) FROM frame_index").fetchone(), (9,5))
+            self.assertEqual(len(restore_tracks(db, root)), 4)
+            self.assertFalse(filter_tracks(db, root, 1))
+            self.assertEqual(db.execute("SELECT count(*) FROM frames").fetchone()[0], 9)

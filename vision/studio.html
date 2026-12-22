@@ -13,7 +13,14 @@ label select{display:block;color:#f4f7fb;font-size:14px;margin-top:5px;width:100
 canvas{display:block;width:100%;height:clamp(290px,47vh,600px);cursor:crosshair;touch-action:pan-y}
 section footer{padding:10px 14px;border-top:1px solid var(--line);color:#bfceda;font:13px monospace;min-height:39px}
 em{color:var(--amber);font:600 19px system-ui}#play{background:var(--mint);color:#091d23;font-weight:650;min-width:96px}
-#trace{height:92px}#scrub{flex:1;min-width:100px}#num{width:80px}.row{margin:13px 0}
+#trace{height:154px}
+#tracks{padding:4px 14px;gap:8px;max-height:142px;overflow:auto}
+#tracks button{color:#eef5ff;font-size:14px;border-left:5px solid var(--t)}
+#tracks button[aria-pressed=true]{background:var(--t);color:#091d23;font-weight:700}
+.row label,#range{font-size:14px;color:#e3edf8}
+.row label:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:4px 9px;border:1px solid #40536a;border-radius:7px;cursor:pointer}
+.row input[type=checkbox]{width:17px;height:17px}
+#scrub{flex:1;min-width:100px}#num{width:80px}.row{margin:13px 0}
 #inspect{font:13px monospace;color:#d4dfeb;overflow-wrap:anywhere}#warn{color:var(--amber)}details{margin-top:14px;color:#b9c9da;line-height:1.55}summary{cursor:pointer}
 @media(max-width:850px){.controls{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr}canvas{height:340px}button{min-height:42px}}
 </style>
@@ -53,7 +60,7 @@ The orange arc measures angle ABC at B. The chart shows raw 2D angles in degrees
 "use strict";
 const $=id=>document.getElementById(id),{videos,names,links:rawLinks,multi}=JSON.parse($("source").textContent);
 const links=rawLinks.filter(([a,b])=>!([3,4].includes(Math.min(a,b)) && Math.abs(a-b)===2));
-const mint="#63e2c6",amber="#ffbc69",ink="#e5edf6",muted="#96acbf",grid="#283747";
+const mint="#63e2c6",amber="#ffbc69",ink="#e5edf6",muted="#ceddec",grid="#283747";
 const pairs=[[6,8,10],[5,7,9],[8,6,12],[7,5,11],[12,14,16],[11,13,15]];
 const choices=el=>names.forEach((s,i)=>el.add(new Option(i+" · "+s,i)));
 videos.forEach((v,i)=>$("video").add(new Option(v.name,i)));
@@ -173,7 +180,8 @@ function allTracks(){
  }
 }
 function drawTrace(){
- const {line,w,h,dot,label,g}=canvas("trace"),X=i=>42+(w-55)*i/Math.max(1,count-1),Y=t=>h-12-(h-24)*t/Math.PI;
+ const {line,w,h,dot,label,g}=canvas("trace"),X=i=>42+(w-55)*i/Math.max(1,count-1),Y=t=>h-14-(h-48)*t/Math.PI;
+ g.font="600 13px system-ui";
  for(let a of [0,90,180]){const y=Y(a*Math.PI/180);line([42,y],[w-13,y],grid);label(34,y,a+"°","right")}
  if(video.processed<count){
   const edge=X(video.processed);g.fillStyle="#101722dc";g.fillRect(edge,0,w-edge,h);
@@ -182,7 +190,8 @@ function drawTrace(){
  if(multi)ranges.forEach(([a,b,n],j)=>{
    const x=X(a),end=X(b+1);
    g.fillStyle=colorT(j+1);g.globalAlpha=.22;g.fillRect(x,0,end-x,h);g.globalAlpha=1;
-   if(end-x>45)label((x+end)/2,9,"T"+(j+1)+" · "+n);
+   const title="T"+(j+1)+" · "+n;
+   if(end-x>g.measureText(title).width+12)label((x+end)/2,13,title);
  });
  for(const [id,points] of traces){
   let last=-2;
@@ -197,7 +206,7 @@ function drawTrace(){
    if(i===index||points[j-1]?.[0]!==i-1||points[j+1]?.[0]!==i+1)dot([X(i),Y(t)],i===index?4:2.4,colorT(id))
   })
  }
- line([X(index),4],[X(index),h-4],ink,1)
+ line([X(index),24],[X(index),h-4],ink,1)
 
 }
 function render(){

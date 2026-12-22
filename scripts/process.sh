@@ -11,6 +11,7 @@ Process all MP4s in hopper/ by default. Resume completed frames automatically.
 --multi         Detect and track people (default in process.sh).
 --threshold N   Minimum detection score (default 0.60).
 --max-people N  Cap detections per frame (0 keeps all).
+--min-track-frames N  Keep tracks observed in at least N frames per video (default 5, 1 keeps all).
 --background    Run detached. Put this flag first.
 --overlay       Save annotated PNGs.
 --png           Save clean frames for Studio.

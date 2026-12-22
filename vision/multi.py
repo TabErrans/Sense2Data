@@ -13,6 +13,7 @@ from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_320_fpn
 
 from drawing import overlay, write_png
 from echo import Tracker
+from persistence import restore_tracks, filter_tracks
 from batch import OUT, load_model, prepare, shoulder_coordinates
 
 DETECTOR_SHA = "907ea3f91ff92242bc1baea8049276a3e76bca48ce7560bd268cc029f37977b5"
@@ -152,5 +153,22 @@ def run(args, files):
     net, pose = detector(), load_model()
     with duckdb.connect(str(OUT/"poses_multi.duckdb"), config={"threads":2}) as db:
         schema(db, pose.dataset_meta)
+        changed = restore_tracks(db, OUT)
         for path in files:
             process_video(db, path, args, net, pose)
+        changed.update(filter_tracks(db, OUT, args.min_track_frames))
+        for video, i in sorted(changed):
+            name = Path(video).stem
+            target = OUT / "overlay_multi" / name / f"{i:06}.png"
+            if not target.is_file():
+                continue
+            clean = OUT / "frames" / name / target.name
+            if clean.exists():
+                image = cv2.imread(str(clean))
+            else:
+                with av.open(str(Path("/hopper") / video)) as clip:
+                    image = next(f for j, f in enumerate(clip.decode(video=0)) if j == i).to_ndarray(format="bgr24")
+            rows = db.execute("""SELECT track_id,bbox,x,y,confidence FROM frames
+                                 WHERE video=? AND frame=? ORDER BY person_id""", [video, i]).fetchall()
+            draw(image, [dict(track=k, box=b, xy=np.column_stack((x,y)), conf=c)
+                         for k,b,x,y,c in rows], target)

@@ -234,7 +234,10 @@ if __name__ == "__main__":
     parser.add_argument("--multi", action="store_true")
     parser.add_argument("--threshold", type=float, default=.60)
     parser.add_argument("--max-people", type=int, default=0)
+    parser.add_argument("--min-track-frames", type=int, default=5)
     args = parser.parse_args()
+    if args.min_track_frames < 1:
+        parser.error("--min-track-frames must be at least 1")
     if args.max_people < 0 or (not args.multi and (args.max_people or args.threshold != .60)):
         parser.error("--max-people must be >=0 and detector flags require --multi")
     if not 0.05 <= args.threshold <= 1:

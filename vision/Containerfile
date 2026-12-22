@@ -9,6 +9,6 @@ RUN pip install -q mmdet==3.3.0 && pip check
 ENV HOME=/tmp MPLBACKEND=Agg OMP_NUM_THREADS=2
 RUN pip install -q duckdb==1.4.4 --only-binary=:all: av==16.0.1
 WORKDIR /app
-COPY test_multi.py multi.py echo.py export_test.py preview.py batch.py drawing.py test_generator.py validate.py coordinates.sql keypoints.sql .
+COPY persistence.py test_multi.py multi.py echo.py export_test.py preview.py batch.py drawing.py test_generator.py validate.py coordinates.sql keypoints.sql .
 USER 1000
 CMD ["python", "export_test.py"]
