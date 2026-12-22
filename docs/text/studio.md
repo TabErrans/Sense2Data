@@ -17,6 +17,8 @@
 
 For a specific file, run `./execution_scripts/studio.sh --database output/databases/poses_multi.duckdb`. Without Zenity or with `--no-open`, the default is `poses_multi.duckdb`. The default snapshot is `output/studio/s2d_studio.html`. [Custom studies](processing.md#process-your-own-videos) each have a separate snapshot in `output/runs/<study>/studio/`. Refresh the browser after regeneration.
 
+**What makes the HTML file large?** The [viewer template](../../pipeline/vision/studio.html) contains the interface. The [snapshot generator](../../pipeline/vision/studio.py) embeds the timeline, track assignments and Base64-encoded landmark data in `output/studio/s2d_studio.html` so you can explore the study offline. GitHub excludes this generated file from language statistics through [`.gitattributes`](../../.gitattributes). Edit the template when changing the viewer.
+
 **Photos are optional.** Studio looks for `frames/<video stem>/000000.png` beside the HTML. In an unprotected session, use **Choose frames folder** to select another matching directory of PNGs. Confirm that the images match your recording. The skeleton and measurements work without photographs.
 
 ## Protected photos in Studio
