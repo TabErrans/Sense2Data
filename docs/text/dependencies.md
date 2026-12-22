@@ -5,7 +5,8 @@ This Linux x86_64 CPU inventory was checked with Podman 6.2.1, Python 3.10.22 an
 ## Host requirements
 
 - Rootless Podman, a POSIX shell and standard Linux utilities.
-- Zenity for desktop file selection. Direct photo unlocking uses a local Node.js 22 server. Creating an archive also requires FFmpeg and Zenity.
+- For Studio server and photo packaging, use Node.js 24 on PATH. With nvm, run `nvm install && nvm use` at the repository root. Studio and CI both read `.nvmrc`. Opening a generated HTML file directly requires only a browser.
+- Zenity for desktop file selection. Direct photo unlocking uses a local Node.js 24 server. Creating an archive also requires FFmpeg and Zenity.
 - Firefox for automatic opening, with Google Chrome or Chromium as a fallback. Run `./execution_scripts/studio.sh --no-open` to generate the HTML only.
 - Local MP4 files. The repository includes a synthetic clip. Processing downloads no datasets.
 

@@ -28,7 +28,7 @@ Run `./execution_scripts/studio.sh --serve` from the project root to open the ex
 - Only images from the verified `reach.mp4` and optional `climb.mp4` demos are open in the protected viewer. The latter covers frames 592–741 of sample 005, renumbered 0–149 without audio.
 - The HTML exposes filenames, source hashes, keypoints, timestamps and trajectories. The database and all local working images remain unencrypted. Never distribute the entire working directory.
 
-To create the archive once, complete the batch with `--png` and run `./execution_scripts/package.sh`. Enter a unique passphrase twice in the local dialogs. Node.js 22 runs the local server and packaging code. Packaging also requires Zenity and FFmpeg. Back up the archive and its index before replacing either file.
+To create the archive once, complete the batch with `--png` and run `./execution_scripts/package.sh`. Enter a unique passphrase twice in the local dialogs. Node.js 24 runs the local server and packaging code. Packaging also requires Zenity and FFmpeg. Back up the archive and its index before replacing either file.
 
 ## Download encrypted photos
 

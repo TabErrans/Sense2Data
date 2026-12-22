@@ -55,7 +55,7 @@ Follow the gold wrist in `climb`. Blue dots show the 68 estimated facial landmar
 
 ## S2D Studio
 
-With Node.js 22 installed, run `./execution_scripts/studio.sh --serve` to explore the included study without running inference.
+With Node.js 24 installed, run `./execution_scripts/studio.sh --serve` to explore the included study without running inference.
 
 [Studio guide](docs/text/studio.md) · [19-second tutorial](docs/videos/studio-tour.mp4) · [Frame 214 data card](docs/text/studio.md#reading-studio-with-a-real-recording)
 

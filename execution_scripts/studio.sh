@@ -7,7 +7,7 @@ open=1
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --multi) ;;
-    --serve) exec node pipeline/vision/serve.mjs ;;
+    --serve) . ./execution_scripts/node.sh; exec "$node_bin" pipeline/vision/serve.mjs ;;
     --database)
       [ "$#" -ge 2 ] || { echo "Expected a DuckDB file" >&2; exit 2; }
       shift
@@ -56,7 +56,8 @@ mv -T "$tmp" "$target"
 printf 'Open %s\n' "$target"
 if [ "$open" = 1 ]; then
   if [ -f "$output/studio/photos.s2d" ]; then
-    exec node pipeline/vision/serve.mjs
+    . ./execution_scripts/node.sh
+    exec "$node_bin" pipeline/vision/serve.mjs
   else
     sh pipeline/vision/open_browser.sh "$target" &
   fi

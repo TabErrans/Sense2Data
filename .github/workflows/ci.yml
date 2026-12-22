@@ -22,6 +22,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Check shell scripts and Studio server
         run: |
           for script in execution_scripts/*.sh; do
@@ -32,6 +36,19 @@ jobs:
             fi
           done
           node --check pipeline/vision/serve.mjs
+          node --check pipeline/vision/package.mjs
+      - name: Test the local Studio server
+        run: |
+          node pipeline/vision/serve.mjs --no-open > "$RUNNER_TEMP/studio-url" &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          for i in {1..50}; do
+            if [ -s "$RUNNER_TEMP/studio-url" ]; then break; fi
+            sleep 0.1
+          done
+          url=$(head -n 1 "$RUNNER_TEMP/studio-url")
+          curl -fsS "$url" | cmp - output/studio/s2d_studio.html
+          curl -fsS "${url}frames/reach/000000.png" | cmp - output/studio/frames/reach/000000.png
       - name: Prepare rootless Podman
         run: |
           if ! command -v podman >/dev/null; then
