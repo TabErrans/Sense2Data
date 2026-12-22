@@ -106,7 +106,8 @@ def process(args, hopper=Path("/hopper")):
     torch.set_num_threads(args.threads)
     cv2.setNumThreads(1)
     model = load_model()
-    db = duckdb.connect(str(OUT / "poses.duckdb"), config={"threads": 2})
+    (OUT / "databases").mkdir(parents=True, exist_ok=True)
+    db = duckdb.connect(str(OUT / "databases" / "poses.duckdb"), config={"threads": 2})
     prepare(db, model.dataset_meta)
     started = time.monotonic()
     done = total = 0
@@ -130,8 +131,8 @@ def process(args, hopper=Path("/hopper")):
                 if args.limit and i >= args.limit:
                     break
                 seen += 1
-                png = OUT / "frames" / path.stem / f"{i:06}.png"
-                annotated = OUT / "overlay" / path.stem / png.name
+                png = OUT / "studio" / "frames" / path.stem / f"{i:06}.png"
+                annotated = OUT / "studio" / "overlay" / path.stem / png.name
                 need_overlay = args.overlay and not annotated.exists()
                 need_png = args.png and not png.exists()
                 if i in complete and not need_png and not need_overlay:

@@ -51,7 +51,7 @@ The [Python transformation](../transformations/coordinates.py) computes the stor
 
 ## Motion review
 
-Run `./execution_scripts/studio.sh` for `output/s2d_studio.html`. The HTML file embeds private coordinates and scores. The viewer loads available images from `output/frames/` without a server. Regenerate the HTML after database changes.
+Run `./execution_scripts/studio.sh` for `output/studio/s2d_studio.html`. The HTML file embeds private coordinates and scores. The viewer loads available images from `output/studio/frames/` without a server. Regenerate the HTML after database changes.
 
 Use Space to play and the arrow keys to step. Click a point to inspect it or Shift-click to set the origin. Turn on **Keypoints** for marker visibility. Select A, B and C for a custom angle with B as the vertex. Except in translation mode, shoulder width defines scale. Alignment rotates the 6 → 5 direction onto the x-axis. Trails use the last 30 positions in each frame’s reference system. The visibility slider affects rendering and curves only.
 

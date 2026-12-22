@@ -36,7 +36,7 @@ def open_data(path):
     raise RuntimeError("Database is changing. Retry the read")
 
 
-db = open_data(Path("/output") / sys.argv[1])
+db = open_data(Path("/output/databases") / sys.argv[1])
 multi = "frame_index" in {r[0] for r in db.execute("SHOW TABLES").fetchall()}
 src = "frame_index" if multi else "frames"
 names = db.execute("SELECT keypoint_name FROM keypoint_dictionary ORDER BY keypoint").fetchall()
@@ -45,8 +45,8 @@ videos = db.execute(f"SELECT DISTINCT video FROM {src} ORDER BY video").fetchall
 if len(names) != 133 or not videos:
     raise ValueError("Expected a COCO WholeBody batch")
 original = None
-if multi and Path("/output/poses.duckdb").is_file():
-    original = duckdb.connect("/output/poses.duckdb", read_only=True)
+if multi and Path("/output/databases/poses.duckdb").is_file():
+    original = duckdb.connect("/output/databases/poses.duckdb", read_only=True)
 privacy = Path("/output/pose_only.txt")
 if not privacy.exists():
     privacy = Path("/output/solo_pose.txt")

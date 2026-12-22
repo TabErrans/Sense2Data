@@ -26,7 +26,7 @@ class GeneratorTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.db = str(self.root / "poses.duckdb")
+        self.db = str(self.root / "databases" / "poses.duckdb")
         with av.open(str(self.root / "test.mp4"), "w") as stream:
             track = stream.add_stream("mpeg4", rate=25)
             track.width, track.height = 64, 48

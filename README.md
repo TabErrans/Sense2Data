@@ -39,7 +39,7 @@ Place your own MP4 files in `pipeline/hopper/`. Git ignores everything in this f
 ./execution_scripts/studio.sh
 ```
 
-Open `output/s2d_studio.html` in Firefox. Use `--no-open` to generate it without launching a browser. The HTML embeds pose data and loads clean PNGs from `output/frames/`. Keep them together. Inputs and outputs are excluded from Git. Treat both as private.
+Open `output/studio/s2d_studio.html` in Firefox. Use `--no-open` to generate it without launching a browser. The HTML embeds pose data and loads clean PNGs from `output/studio/frames/`. Keep them together. Personal recordings and generated outputs are excluded from Git. Treat both as private.
 
 | Studio label | Meaning |
 |---|---|
@@ -124,8 +124,8 @@ Run `./execution_scripts/studio.sh` again to refresh the snapshot. Repeat the pr
 | `--video clip.mp4` | Select a file by name. Repeat for more files. Default is all MP4s |
 | `--limit 40` | First 40 frames per video. Default 0 processes all frames |
 | `--threads 6` | PyTorch CPU threads, default 6 |
-| `--png` | Save clean frames in `output/frames/` |
-| `--overlay` | Write annotated copies to `output/overlay_multi/` |
+| `--png` | Save clean frames in `output/studio/frames/` |
+| `--overlay` | Write annotated copies to `output/studio/overlay_multi/` |
 | `--background` | Start detached. Place this option first |
 | `--status` | Inspect the running batch |
 | `--test` | Run isolated synthetic tests |
@@ -143,7 +143,7 @@ Processing and Studio use the multi-person database even when one person is visi
 
 ## Query the observations
 
-In `output/poses_multi.duckdb`, `frame_index` includes every processed frame. The `frames` table holds one row per detection. The `keypoints` view expands each pose into 133 rows.
+In `output/databases/poses_multi.duckdb`, `frame_index` includes every processed frame. The `frames` table holds one row per detection. The `keypoints` view expands each pose into 133 rows.
 
 ```sql
 -- Follow the right wrist in the bundled demo.
@@ -183,7 +183,7 @@ CSV columns compare stored and experimental track counts. Short tracks contain a
 Run the [read-only track diagnostic](pipeline/vision/test/track_evidence.sql) against a completed database with the DuckDB CLI.
 
 ```sh
-duckdb -readonly output/poses_multi.duckdb < pipeline/vision/test/track_evidence.sql
+duckdb -readonly output/databases/poses_multi.duckdb < pipeline/vision/test/track_evidence.sql
 ```
 
 This separate diagnostic uses a three-point criterion for review only. The query flags tracks observed in fewer than five distinct frames. It also counts frames with at least three of the 17 body keypoints at or above 0.30 for both confidence and visibility. Observations need not be consecutive.

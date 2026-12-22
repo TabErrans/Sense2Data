@@ -12,10 +12,11 @@ for flag in "$@"; do
     *) echo "Unknown flag: $flag" >&2; exit 2 ;;
   esac
 done
-target="output/s2d_studio.html"
-test -f "output/poses$suffix.duckdb" || { echo "Missing output/poses$suffix.duckdb" >&2; exit 1; }
+target="output/studio/s2d_studio.html"
+test -f "output/databases/poses$suffix.duckdb" || { echo "Missing output/databases/poses$suffix.duckdb" >&2; exit 1; }
 podman image exists "$image" || ./execution_scripts/build.sh
-tmp=$(mktemp output/.studio.XXXXXX)
+mkdir -p output/studio
+tmp=$(mktemp output/studio/.studio.XXXXXX)
 trap 'rm -f "$tmp"' EXIT
 sed '/^<!--DATA-->/,$d' pipeline/vision/studio.html > "$tmp"
 if podman container exists s2d-batch; then

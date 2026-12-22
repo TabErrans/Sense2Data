@@ -116,8 +116,8 @@ def process_video(db, path, args, net, pose):
             if args.limit and i >= args.limit:
                 break
             seen += 1
-            png = OUT / "frames" / path.stem / f"{i:06}.png"
-            marked = OUT / "overlay_multi" / path.stem / png.name
+            png = OUT / "studio" / "frames" / path.stem / f"{i:06}.png"
+            marked = OUT / "studio" / "overlay_multi" / path.stem / png.name
             if i < n and not (args.overlay and not marked.exists() or args.png and not png.exists()):
                 continue
             image = frame.to_ndarray(format="bgr24")
@@ -151,8 +151,9 @@ def process_video(db, path, args, net, pose):
 def run(args, files):
     torch.set_num_threads(args.threads)
     cv2.setNumThreads(1)
+    (OUT / "databases").mkdir(parents=True, exist_ok=True)
     net, pose = detector(), load_model()
-    with duckdb.connect(str(OUT/"poses_multi.duckdb"), config={"threads":2}) as db:
+    with duckdb.connect(str(OUT / "databases" / "poses_multi.duckdb"), config={"threads":2}) as db:
         schema(db, pose.dataset_meta)
         changed = restore_tracks(db, OUT)
         for path in files:
@@ -160,10 +161,10 @@ def run(args, files):
         changed.update(filter_tracks(db, OUT, args.min_track_frames))
         for video, i in sorted(changed):
             name = Path(video).stem
-            target = OUT / "overlay_multi" / name / f"{i:06}.png"
+            target = OUT / "studio" / "overlay_multi" / name / f"{i:06}.png"
             if not target.is_file():
                 continue
-            clean = OUT / "frames" / name / target.name
+            clean = OUT / "studio" / "frames" / name / target.name
             if clean.exists():
                 image = cv2.imread(str(clean))
             else:

@@ -96,7 +96,7 @@ def validate(db, paths, output, model=None, net=None):
                 count += 1
         require(count == len(rows), f"Invalid frame count in {path.name}")
         for folder in ("frames", "overlay_multi" if multi else "overlay"):
-            directory = output / folder / path.stem
+            directory = output / "studio" / folder / path.stem
             if directory.exists():
                 require(all((directory / f"{i:06}.png").is_file() for i in range(count)),
                         f"Incomplete PNG set in {directory}")
@@ -143,5 +143,5 @@ if __name__ == "__main__":
     output = Path("/output")
     paths = sorted(p for p in Path("/hopper").iterdir()
                    if p.suffix.lower() == ".mp4" and not p.is_symlink() and p.is_file())
-    with duckdb.connect(str(output / ("poses_multi.duckdb" if multi else "poses.duckdb")), read_only=True) as db:
+    with duckdb.connect(str(output / "databases" / ("poses_multi.duckdb" if multi else "poses.duckdb")), read_only=True) as db:
         validate(db, paths, output, model, net)
