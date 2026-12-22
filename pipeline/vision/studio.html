@@ -47,7 +47,7 @@ dialog input{display:block;width:100%;margin:8px 0 16px;padding:8px;background:#
 </style>
 <dialog id="unlock"><form id="unlockForm" autocomplete="off">
 <h2>Unlock photos</h2>
-<label>Choose photos.s2d<input type="file" id="archiveFile" accept=".s2d" required></label>
+<label id="filePrompt">Choose photos.s2d<input type="file" id="archiveFile" accept=".s2d" required></label>
 <label>Passphrase<input type="password" id="pass" autocomplete="off" required></label>
 <p id="unlockError" role="alert"></p>
 <button type="submit" id="unlockSubmit">Unlock</button> <button type="button" id="cancelUnlock">Cancel</button>
@@ -296,11 +296,19 @@ function render(){
  $("num").value=$("scrub").value=index;
 }
 let photoKey=null,archiveFile=null;
+const directArchive=location.protocol==="http:"&&location.hostname==="127.0.0.1";
+$("filePrompt").hidden=directArchive;
+$("archiveFile").required=!directArchive;
 $("chooseFrames").hidden=!!archive;
 $("lock").hidden=!archive;
 const locked=()=>!!video.photos&&!photoKey;
 async function decryptFrame(file,key,label,[offset,size]){
- const bytes=await file.slice(offset,offset+size).arrayBuffer();
+ let bytes;
+ if(directArchive){
+   const response=await fetch("photos.s2d",{headers:{Range:"bytes="+offset+"-"+(offset+size-1)},cache:"no-store"});
+   if(response.status!==206)throw Error("Encrypted frame unavailable");
+   bytes=await response.arrayBuffer();
+ }else bytes=await file.slice(offset,offset+size).arrayBuffer();
  return crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(label)},key,bytes.slice(12));
 }
 function resetPhotos(){
@@ -329,7 +337,7 @@ $("unlockForm").onsubmit=async e=>{
   await decryptFrame(file,key,"S2D photos v1",archive.check);
   if(!$("unlock").open)return;
   archiveFile=file;photoKey=key;$("unlock").close();resetPhotos()
- }catch{$("unlockError").textContent="Check the passphrase and the photos.s2d file."}
+ }catch{$("unlockError").textContent="Cannot unlock photos. Check your passphrase and archive."}
  finally{pass.fill(0);$("unlockSubmit").disabled=false}
 };
 if(archive)window.addEventListener("pagehide",lockPhotos);

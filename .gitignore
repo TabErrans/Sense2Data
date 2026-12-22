@@ -1,6 +1,15 @@
 /pipeline/hopper/*
 /preview.html
-/output/
+/output/*
+!/output/studio/
+/output/studio/*
+!/output/studio/frames/
+/output/studio/frames/*
+!/output/studio/frames/reach/
+!/output/studio/frames/climb/
+/output/studio/frames/*/*
+!/output/studio/frames/reach/*.png
+!/output/studio/frames/climb/*.png
 
 __pycache__/
 *.py[cod]

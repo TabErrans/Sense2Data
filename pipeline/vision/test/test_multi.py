@@ -17,6 +17,12 @@ def person(x):
 
 
 class MultiTest(unittest.TestCase):
+    def test_display_links(self):
+        from drawing import BODY
+        edges = {tuple(sorted(pair)) for pair in BODY}
+        self.assertFalse(edges.intersection({(3, 5), (4, 6)}))
+        self.assertTrue({(1, 3), (2, 4), (5, 6)} <= edges)
+
     def test_association(self):
         tracker = Tracker()
         first = tracker.step(0, [person(0),person(100)])

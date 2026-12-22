@@ -78,4 +78,15 @@ for (name,) in videos:
                        data=base64.b64encode(payload).decode("ascii")))
 if not series:
     raise ValueError("No videos available for this mode")
-print(json.dumps(dict(names=[n[0] for n in names], links=links, videos=series, multi=multi)).replace("<", r"\u003c"))
+data = dict(names=[n[0] for n in names], links=links, videos=series, multi=multi)
+directory = Path("/output/studio")
+if (directory / "photos.s2d").exists():
+    manifest = json.loads((directory / "photos.json").read_text())
+    data["archive"] = manifest["archive"]
+    for v in series:
+        saved = manifest["videos"].get(v["name"])
+        if not saved or saved["sha256"] != v["sha256"]:
+            v["private"] = True
+        elif saved["photos"] is not None:
+            v["photos"] = saved["photos"]
+print(json.dumps(data).replace("<", r"\u003c"))

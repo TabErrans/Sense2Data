@@ -5,7 +5,7 @@ This Linux x86_64 CPU inventory was checked with Podman 6.2.1, Python 3.10.22 an
 ## Host requirements
 
 - Rootless Podman, a POSIX shell and standard Linux utilities.
-- Zenity for desktop file selection. The optional protected export also requires Node.js 22 and FFmpeg.
+- Zenity for desktop file selection. Direct photo unlocking uses a local Node.js 22 server. Creating an archive also requires FFmpeg and Zenity.
 - Firefox for automatic opening. Run `./execution_scripts/studio.sh --no-open` to generate the HTML only.
 - Local MP4 files. The repository includes a synthetic clip. Processing downloads no datasets.
 

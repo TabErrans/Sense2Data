@@ -56,21 +56,20 @@ Place your own MP4 files in `pipeline/hopper/`. Only the synthetic input is trac
 
 For a specific file, run `./execution_scripts/studio.sh --database output/databases/poses_multi.duckdb`. Without Zenity or with `--no-open`, the default is `poses_multi.duckdb`. Each run replaces the local snapshot at `output/studio/s2d_studio.html`. Refresh Firefox after regeneration.
 
-**Photos are optional.** Studio looks for `frames/<video stem>/000000.png` beside the HTML. Use **Choose frames folder** to select another matching directory of PNGs. Confirm that the images match your recording. The skeleton and measurements work without photographs.
+**Photos are optional.** Studio looks for `frames/<video stem>/000000.png` beside the HTML. In an unprotected session, use **Choose frames folder** to select another matching directory of PNGs. Confirm that the images match your recording. The skeleton and measurements work without photographs.
 
-### Sharing a protected copy
+### Protected photos in Studio
 
-The working folder contains unencrypted images. Keep it private. To build a separate copy from the completed default database, run:
+Run `./execution_scripts/studio.sh --serve` from the project root to open the existing viewer in Firefox. Keep the terminal open. The local server binds to 127.0.0.1 and stops with Ctrl+C. When you select a database with the regular launcher and an archive exists, the server starts automatically.
 
-```sh
-./execution_scripts/package.sh
-```
+- Click **Unlock photos** and enter the passphrase. The viewer reads encrypted frames from `photos.s2d` on demand. **Lock photos** clears access. Reopening the page requires unlocking again. Studio does not store the passphrase.
+- Opening the HTML directly via `file://` still requires selecting the archive manually. This fallback works offline without a server.
+- Only images from the verified `reach.mp4` and optional `climb.mp4` demos are open in the protected viewer. The latter covers frames 592–741 of sample 005, renumbered 0–149 without audio.
+- The HTML exposes filenames, source hashes, keypoints, timestamps and trajectories. The database and all local working images remain unencrypted. Never distribute the entire working directory.
 
-This optional export uses Node.js 22, Zenity and FFmpeg on the host. Enter a unique passphrase twice in the local dialogs. The command creates a new `output/share-*` directory. Only its contents are intended for sharing after review.
+To create the archive once, complete the batch with `--png` and run `./execution_scripts/package.sh`. Enter a unique passphrase twice in the local dialogs. Node.js 22 runs the local server and packaging code. Packaging also requires Zenity and FFmpeg. Back up the archive and its index before replacing either file.
 
-- Open `s2d_studio.html` in Firefox. Only `reach.mp4` and the optional `climb.mp4` have open images when included in the database with matching source hashes. The climbing excerpt covers source frames 592–741 inclusive, renumbered 0–149, without audio.
-- For other recordings, click **Unlock photos**, select the accompanying `photos.s2d` file and enter the passphrase. **Lock photos** clears access. Reopening the page requires unlocking again. Studio stores no passphrase. Send it through a separate channel.
-- Only private frame images are encrypted. The HTML exposes filenames, source hashes, keypoints, timestamps and trajectories. The package excludes the original recordings, overlays, local cache and DuckDB. Review disclosure of motion data before sharing.
+For distribution, review only `s2d_studio.html`, `photos.s2d`, `photos.json`, `frames/reach/` and `frames/climb/` under `output/studio/`. Git excludes generated outputs except these two PNG directories. Transfer large encrypted archives separately and send the passphrase through a separate channel.
 
 ## From an MP4 to Studio
 

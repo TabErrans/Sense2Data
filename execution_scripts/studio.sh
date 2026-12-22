@@ -7,12 +7,13 @@ open=1
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --multi) ;;
+    --serve) exec node pipeline/vision/serve.mjs ;;
     --database)
       [ "$#" -ge 2 ] || { echo "Expected a DuckDB file" >&2; exit 2; }
       shift
       database=$1 ;;
     --no-open) open=0 ;;
-    --help|-h) echo "Usage: ./execution_scripts/studio.sh [--database FILE.duckdb] [--no-open]"; exit 0 ;;
+    --help|-h) echo "Usage: ./execution_scripts/studio.sh [--serve] [--database FILE.duckdb] [--no-open]"; exit 0 ;;
     *) echo "Unknown flag: $1" >&2; exit 2 ;;
   esac
   shift
@@ -50,7 +51,9 @@ sed '1,/^<!--DATA-->/d' pipeline/vision/studio.html >> "$tmp"
 mv -T "$tmp" "$target"
 printf 'Open %s\n' "$PWD/$target"
 if [ "$open" = 1 ]; then
-  if command -v firefox >/dev/null 2>&1; then
+  if [ -f output/studio/photos.s2d ]; then
+    exec node pipeline/vision/serve.mjs
+  elif command -v firefox >/dev/null 2>&1; then
     firefox --new-tab "$PWD/$target" &
   else
     echo "Firefox is unavailable. Open the path above in a browser." >&2
