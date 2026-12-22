@@ -1,5 +1,7 @@
 # ![Sense2Data (S2D)](docs/images/header.svg)
 
+[![CI](https://github.com/TabErrans/Sense2Data/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TabErrans/Sense2Data/actions/workflows/ci.yml)
+
 [**Quick start**](#quick-start) · [**Mathematics**](#linear-algebra) · [**Documentation**](docs/README.md) · [**Study v1**](https://github.com/TabErrans/Sense2Data/releases/tag/study-v1) · [**License**](#license)
 
 Sense2Data turns sensory signals into time-indexed datasets. Its first application tracks human movement in video and stores 133 keypoints per detected person in DuckDB, with pixel coordinates, body-centered coordinates, confidence and visibility.

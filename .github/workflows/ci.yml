@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vision:
+    name: CPU tests and synthetic video
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check shell scripts and Studio server
+        run: |
+          for script in execution_scripts/*.sh; do sh -n "$script"; done
+          node --check pipeline/vision/serve.mjs
+      - name: Prepare rootless Podman
+        run: |
+          if ! command -v podman >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y podman
+          fi
+          podman info
+      - name: Build the CPU image and run the test suite
+        run: ./execution_scripts/process.sh --test
+      - name: Process the synthetic clip and validate DuckDB
+        run: |
+          ./execution_scripts/process.sh --input pipeline/hopper/reach.mp4 --study ci --no-open
+          ./execution_scripts/process.sh --input pipeline/hopper/reach.mp4 --study ci --check
+      - name: Check Studio frames and observations
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          folder = Path("output/runs/ci/studio")
+          html = (folder / "s2d_studio.html").read_text()
+          data = json.loads(html.split('id="source">', 1)[1].split('</script>', 1)[0])
+          video, = data["videos"]
+          assert video["name"] == "reach.mp4" and not video["private"]
+          assert video["processed"] == len(video["timeline"]) == 60
+          assert any(video["index"]), "No tracked poses in the synthetic clip"
+          for frame in range(60):
+              png = folder / "frames" / "reach" / f"{frame:06}.png"
+              assert png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), png
+          PY
