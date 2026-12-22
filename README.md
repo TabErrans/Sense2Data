@@ -112,7 +112,7 @@ Run `./scripts/studio.sh` again to refresh the snapshot. Repeat the processing c
 | `--install` | Prepare the image and weights without processing video |
 | `--multi` | Explicitly select the default multi-person mode |
 | `--threshold 0.60` | Minimum detector score, allowed range 0.05–1 |
-| `--min-track-frames 5` | Keep tracks seen in at least five distinct frames per video. Set 1 to keep every track |
+| `--min-track-frames 5` | Keep tracks seen in at least five distinct frames per video. Set 1 to disable the duration cutoff |
 | `--max-people 0` | Keep all accepted detections. A positive cap keeps the highest scores per frame |
 | `--video clip.mp4` | Select a file by name. Repeat for more files. Default is all MP4s |
 | `--limit 40` | First 40 frames per video. Default 0 processes all frames |
@@ -126,7 +126,9 @@ Run `./scripts/studio.sh` again to refresh the snapshot. Repeat the processing c
 
 For example, `./scripts/process.sh --max-people 4 --threshold 0.70 --video clip.mp4` caps detections at four. A cap can discard real people. Internal batches of four pose crops only control memory. The detector has its own limits. Archive previous outputs and start a fresh batch when changing detector settings or replacing a video under the same name.
 
-At the end of each run, the duration filter applies to the whole database, including previously processed videos. It counts observations across gaps, preserves frame numbers and updates detection counts, including zero. It never joins different IDs. Brief appearances can be genuine.
+A track must also show both shoulders together in at least one frame. Each shoulder (COCO indices 5 and 6) needs confidence and visibility of at least 0.30. There is no minimum shoulder distance or third landmark requirement. Once confirmed, a track keeps its observations during partial occlusions.
+
+At the end of each run, filtering applies to the whole database, including previously processed videos. It counts observations across gaps, preserves frame numbers and updates detection counts, including zero. It never joins different IDs. Brief appearances can be genuine.
 
 To change the cutoff, run `./scripts/process.sh --min-track-frames 10`, then `./scripts/studio.sh`. Keep the private `output/.cache/` directory alongside the database locally. It stores excluded predictions for resuming, changing the cutoff and validating raw inference. The finished DuckDB file is sufficient for analysis. Refresh Studio after processing finishes to see the filtered tracks.
 
@@ -177,9 +179,9 @@ Run the [read-only track diagnostic](experiments/track_evidence.sql) against a c
 duckdb -readonly output/poses_multi.duckdb < experiments/track_evidence.sql
 ```
 
-The query flags tracks observed in fewer than five distinct frames. It also counts frames with at least three of the 17 body keypoints at or above 0.30 for both confidence and visibility. Observations need not be consecutive.
+This separate diagnostic uses a three-point criterion for review only. The query flags tracks observed in fewer than five distinct frames. It also counts frames with at least three of the 17 body keypoints at or above 0.30 for both confidence and visibility. Observations need not be consecutive.
 
-Before duration filtering in sample 002, IP6 appeared in frames 695 and 701. IP2 appeared in 15 frames but never had three reliable points. IP1 met the point threshold in all 1,462 frames. These flags help prioritize review. Brief appearances can be genuine, and a photograph can produce a persistent detection. The query leaves all observations and track assignments intact.
+Before filtering in sample 002, IP6 appeared in frames 695 and 701. IP2 appeared in 15 frames but never had three reliable points. IP1 met the point threshold in all 1,462 frames. These flags help prioritize review. Brief appearances can be genuine, and a photograph can produce a persistent detection. The query leaves all observations and track assignments intact.
 
 ### Research credit
 

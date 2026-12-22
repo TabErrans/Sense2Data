@@ -65,10 +65,10 @@ class MultiTest(unittest.TestCase):
         with TemporaryDirectory() as tmp, duckdb.connect(":memory:") as db:
             root = Path(tmp)
             db.execute("CREATE TABLE s2d_metadata(name VARCHAR PRIMARY KEY, value VARCHAR)")
-            db.execute("CREATE TABLE frames(video VARCHAR, frame INT, track_id INT)")
+            db.execute("CREATE TABLE frames(video VARCHAR, frame INT, track_id INT, confidence FLOAT[], visibility FLOAT[])")
             db.execute("CREATE TABLE frame_index(video VARCHAR, frame INT, people INT)")
-            db.execute("INSERT INTO frames SELECT 'a', 2*i, 1 FROM range(5) t(i)")
-            db.execute("INSERT INTO frames SELECT 'b', i, 1 FROM range(4) t(i)")
+            db.execute("INSERT INTO frames SELECT 'a', 2*i, 1, repeat([1],17), repeat([1],17) FROM range(5) t(i)")
+            db.execute("INSERT INTO frames SELECT 'b', i, 1, repeat([1],17), repeat([1],17) FROM range(4) t(i)")
             db.execute("INSERT INTO frame_index SELECT video,frame,1 FROM frames")
             self.assertEqual(len(filter_tracks(db, root, 5)), 4)
             self.assertEqual(db.execute("SELECT DISTINCT video FROM frames").fetchall(), [('a',)])
@@ -76,3 +76,11 @@ class MultiTest(unittest.TestCase):
             self.assertEqual(len(restore_tracks(db, root)), 4)
             self.assertFalse(filter_tracks(db, root, 1))
             self.assertEqual(db.execute("SELECT count(*) FROM frames").fetchone()[0], 9)
+            # Exactly two reliable shoulders in one frame qualify, even at the boundary.
+            # Alternating visible shoulders across frames cannot confirm a track.
+            db.execute("UPDATE frames SET visibility=repeat([0],17) WHERE video='a' AND frame>0")
+            db.execute("UPDATE frames SET confidence=[0,0,0,0,0,.3,.3] WHERE video='a' AND frame=0")
+            db.execute("""UPDATE frames SET visibility=list_transform(range(17),
+                       i -> IF(i=5+frame%2,0,1)) WHERE video='b'""")
+            self.assertEqual(len(filter_tracks(db, root, 1)), 4)
+            self.assertEqual(db.execute("SELECT count(*) FROM frames WHERE video='a'").fetchone()[0], 5)

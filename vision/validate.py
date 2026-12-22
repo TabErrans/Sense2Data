@@ -52,6 +52,16 @@ def validate(db, paths, output, model=None, net=None):
         minimum = db.execute("SELECT value FROM s2d_metadata WHERE name='min_track_frames'").fetchone()
         if minimum:
             require(not db.execute("SELECT 1 FROM frames GROUP BY video,track_id HAVING count(DISTINCT frame) < ? LIMIT 1", [int(minimum[0])]).fetchone(), "Short track retained")
+        if db.execute("SELECT 1 FROM s2d_metadata WHERE name='track_evidence'").fetchone():
+            unsupported = db.execute("""
+                WITH evidence AS (
+                    SELECT video, track_id, frame, count(*) FILTER (
+                        WHERE confidence >= .30 AND visibility >= .30) AS n
+                    FROM keypoints WHERE keypoint IN (5,6) GROUP BY ALL
+                )
+                SELECT 1 FROM evidence GROUP BY video, track_id HAVING max(n) < 2 LIMIT 1
+            """).fetchone()
+            require(not unsupported, "Track lacks simultaneous reliable shoulders")
         if model is not None:
             raw = db.table("frames")
             path = cache_path(db, output)

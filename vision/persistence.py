@@ -24,7 +24,7 @@ def restore_tracks(db, root):
         changed.update(db.execute("SELECT video,frame FROM read_parquet(?)", [str(path)]).fetchall())
         db.execute("INSERT INTO frames SELECT * FROM read_parquet(?)", [str(path)])
         recount(db)
-        db.execute("DELETE FROM s2d_metadata WHERE name IN ('track_cache','min_track_frames')")
+        db.execute("DELETE FROM s2d_metadata WHERE name IN ('track_cache','min_track_frames','min_body_points','track_evidence')")
         db.commit()
         path.unlink()
     return changed
@@ -36,7 +36,10 @@ def filter_tracks(db, root, minimum):
     db.begin()
     db.execute("""CREATE TEMP TABLE rejected AS
         SELECT video,track_id FROM frames GROUP BY video,track_id
-        HAVING count(DISTINCT frame) < ?""", [minimum])
+        HAVING count(DISTINCT frame) < ?
+            OR count(*) FILTER (WHERE confidence[6] >= .30 AND visibility[6] >= .30
+                AND confidence[7] >= .30 AND visibility[7] >= .30) = 0
+        """, [minimum])
     changed = set(db.execute("SELECT video,frame FROM frames JOIN rejected USING(video,track_id)").fetchall())
     if changed:
         directory = root / ".cache"
@@ -49,6 +52,7 @@ def filter_tracks(db, root, minimum):
                       WHERE frames.video=r.video AND frames.track_id=r.track_id""")
         recount(db)
     db.execute("INSERT OR REPLACE INTO s2d_metadata VALUES ('min_track_frames',?)", [str(minimum)])
+    db.execute("INSERT OR REPLACE INTO s2d_metadata VALUES ('track_evidence','both_shoulders_0.30')")
     db.execute("DROP TABLE rejected")
     db.commit()
     return changed
