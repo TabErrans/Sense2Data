@@ -40,14 +40,14 @@ The batch enables `model.head.decoder.decode_visibility`. SimCC produces both co
 
 ## Local coordinates
 
-The [Python transformation](../transformations/coordinates.py) computes the stored `x_tilde` and `y_tilde` using the shoulder midpoint, a single shoulder-width scale and positive Y upward. The [coordinate macro](../transformations/coordinates.sql) computes `u` and `v` at query time for each pose. Check `status` before using the results. See the [worked example](../../README.md#linear-algebra) and [illustrated PDF](../../docs/pdf/S2D-coordinates.pdf).
+The [Python transformation](../transformations/coordinates.py) computes the stored `x_tilde` and `y_tilde` using the shoulder midpoint, a single shoulder-width scale and positive Y upward. The [coordinate macro](../transformations/coordinates.sql) computes `u` and `v` at query time for each pose. Check `status` before using the results. See the [worked example](../../docs/text/mathematics.md) and [illustrated PDF](../../docs/pdf/S2D-coordinates.pdf).
 
 ## Validation
 
 - `./execution_scripts/process.sh --test` runs isolated synthetic tests.
 - `./execution_scripts/process.sh --check` verifies hashes, dimensions, timestamps, point coverage, Cartesian reconstruction and connections after the multi-person database closes.
 - `./execution_scripts/process.sh --check --sample` repeats inference at the beginning, middle and end of each video. It compares 133 points per pose with absolute tolerance 0.0001. Anatomical accuracy requires annotated references.
-- `./execution_scripts/compare.sh --test` checks track recovery, one-to-one assignment and expiration with synthetic poses. See the [comparison protocol](../../README.md#tracking-experiment).
+- `./execution_scripts/compare.sh --test` checks track recovery, one-to-one assignment and expiration with synthetic poses. See the [comparison protocol](../../docs/text/tracking.md).
 
 ## Motion review
 
@@ -55,6 +55,6 @@ Run `./execution_scripts/studio.sh` for `output/studio/s2d_studio.html`. The HTM
 
 Use Space to play and the arrow keys to step. Click a point to inspect it or Shift-click to set the origin. In the Display panel, turn on **Keypoints** for marker visibility. Select A, B and C for a custom angle with B as the vertex. Except in translation mode, shoulder width defines scale. Alignment rotates the 6 → 5 direction onto the x-axis. Trails use the last 30 positions in each frame’s reference system. The visibility slider affects rendering and curves only.
 
-In multi-person mode each IP track has a matching box and curve color. Gaps interrupt the curve. If the selected track is absent and only one person is detected, both panels preview that person until the selected track returns. The timeline keeps its original selection. With several alternatives, choose a visible track explicitly. Periods (T) group consecutive frames with equal detection counts. Studio reads only the selected database. See the [Studio guide](../../README.md#using-s2d-studio) for optional frame folders and protected exports.
+In multi-person mode each IP track has a matching box and curve color. Gaps interrupt the curve. If the selected track is absent and only one person is detected, both panels preview that person until the selected track returns. The timeline keeps its original selection. With several alternatives, choose a visible track explicitly. Periods (T) group consecutive frames with equal detection counts. Studio reads only the selected database. See the [Studio guide](../../docs/text/studio.md) for optional frame folders and protected exports.
 
 To hide photographs in Studio and omit files from the basic preview, add one exact filename per line to `output/pose_only.txt` and regenerate both viewers. Original files, PNGs, derived data and previous copies remain sensitive.
