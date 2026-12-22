@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="148" viewBox="0 0 1000 148" role="img" aria-labelledby="title">
   <title id="title">Sense2Data (S2D)</title>
+  <desc>Visual and audio signals flow from an eye and an ear to a computer.</desc>
   <defs>
     <linearGradient id="sky">
       <stop stop-color="#101c2c"/>
@@ -8,26 +9,28 @@
     <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="12" cy="12" r="1.15" fill="#83d8d2" opacity=".23"/>
     </pattern>
-    <g id="arm" stroke="#65e3c3" fill="#102535" stroke-width="4" stroke-linecap="round">
-      <path d="M0 0H82" />
-      <circle cx="82" r="6"/>
-    </g>
   </defs>
   <rect width="1000" height="148" rx="16" fill="url(#sky)"/>
   <rect x="530" width="456" height="148" fill="url(#grid)"/>
   <text x="40" y="94" fill="#f3f8ff" font-family="DejaVu Sans,sans-serif" font-weight="bold" font-size="54" letter-spacing="-1">Sense2Data<tspan dx="10" fill="#65e3c3" font-weight="normal"> (S2D)</tspan></text>
-  <g transform="translate(801 93)">
-    <path d="M-202 10Q-141 -38 -98 -27L0 0" fill="none" stroke="#65e3c3" stroke-width="4"/>
-    <path d="M-98 -27L-109 42" fill="none" stroke="#65e3c3" stroke-width="4" opacity=".48"/>
-    <circle cx="-98" cy="-27" r="7" stroke="#65e3c3" stroke-width="4" fill="#122d40"/>
-    <circle cx="-202" cy="10" r="5" fill="#65e3c3"/>
-    <path d="M67 47A82 82 0 0 0 42 -70" stroke="#ffc974" stroke-dasharray="3 5" stroke-width="2" fill="none"/>
-    <use href="#arm" transform="rotate(35)" opacity=".18"/>
-    <use href="#arm" transform="rotate(12)" opacity=".32"/>
-    <use href="#arm" transform="rotate(-11)" opacity=".48"/>
-    <use href="#arm" transform="rotate(-34)" opacity=".65"/>
-    <use href="#arm" transform="rotate(-59)"/>
-    <circle r="8" fill="#122d40" stroke="#65e3c3" stroke-width="4"/>
-    <circle cx="42" cy="-70" r="7" fill="#ffc974"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <g stroke="#65e3c3">
+      <path d="M578 40Q610 1 642 40Q610 79 578 40Z"/>
+      <circle cx="610" cy="40" r="11"/>
+      <circle cx="610" cy="40" r="4" fill="#65e3c3" stroke="none"/>
+      <path d="M664 40H723C754 40 748 74 776 74" stroke-width="3"/>
+    </g>
+    <g stroke="#ffc974">
+      <path d="M591 101C591 75 629 74 629 99C629 111 618 112 615 124C612 136 593 131 596 117"/>
+      <path d="M600 99C602 86 621 91 619 101C618 107 609 107 607 115M601 99Q611 100 606 107"/>
+      <path d="M664 107H676L682 98L689 119L697 89L705 114L711 102L716 107H723C754 107 748 74 776 74" stroke-width="3"/>
+    </g>
+    <g stroke="#edf6ff">
+      <path d="M776 74H817M807 64L817 74L807 84"/>
+      <rect x="836" y="29" width="120" height="78" rx="8" fill="#102535"/>
+      <path d="M896 107V121M870 121H922"/>
+    </g>
+    <path d="M856 51H871M883 51H912M856 68H884M922 68H936M893 85H923" stroke="#65e3c3" stroke-width="6"/>
+    <path d="M924 51H936M896 68H910M856 85H881" stroke="#ffc974" stroke-width="6"/>
   </g>
 </svg>
