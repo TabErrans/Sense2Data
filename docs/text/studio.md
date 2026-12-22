@@ -24,7 +24,7 @@ For a specific file, run `./execution_scripts/studio.sh --database output/databa
 Run `./execution_scripts/studio.sh --serve` from the project root to open the existing viewer. Keep the terminal open. The local server binds to 127.0.0.1 and stops with Ctrl+C. When you select a database with the regular launcher and an archive exists, the server starts automatically.
 
 - Click **Unlock photos** and enter the passphrase. The viewer reads encrypted frames from `photos.s2d` on demand. **Lock photos** clears access. Reopening the page requires unlocking again. Studio does not store the passphrase.
-- Opening the HTML directly via `file://` still requires selecting the archive manually. This fallback works offline without a server.
+- If you opened the HTML from disk, **Unlock photos** switches to the running local Studio session and restores the video, track and frame. Start `./execution_scripts/studio.sh --serve` if needed. Keep `photos.s2d` beside the HTML. The launcher creates a temporary local shortcut and never asks you to browse for the archive.
 - Only images from the verified `reach.mp4` and optional `climb.mp4` demos are open in the protected viewer. The latter covers frames 592–741 of sample 005, renumbered 0–149 without audio.
 - The HTML exposes filenames, source hashes, keypoints, timestamps and trajectories. The database and all local working images remain unencrypted. Never distribute the entire working directory.
 
