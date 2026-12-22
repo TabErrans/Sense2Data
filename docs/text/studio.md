@@ -75,24 +75,74 @@ At **7.1513 s**, the right ankle is above the shoulder midpoint and the right wr
 | Local coordinates | The shoulder midpoint is the origin. One unit spans 89.28 pixels. Positive Y points upward. Toggling the axis changes the display only. |
 | Timeline | The vertical cursor links the frame to the angle curve. The screenshot covers the first 240 frames of this recording. Check spikes against the image. |
 
-The following values come from the same multi-person run and frame as the screenshot. Numbers are rounded for display. The source filename and digest are withheld.
+The examples below come from frame 214 of the headstand recording in [study.duckdb](../../output/databases/study.duckdb). Values are rounded for display.
 
-| DuckDB field | Example | Meaning |
+#### Recording and frame
+
+Each row of `frame_index` describes one video frame, including frames with zero detections.
+
+| Field | Example | Meaning |
 |---|---|---|
-| `video`, `sha256` | Headstand (display alias), digest withheld | Input filename and SHA-256 of the MP4 |
-| `frame`, `seconds` | 214, 7.1513 | Zero-based frame index and presentation time |
-| `width`, `height` | 478, 850 | Image dimensions in pixels |
-| `people`, `threshold`, `max_people` | 1, 0.60, 0 | Detection count, score cutoff and optional cap (0 means uncapped) |
-| `person_id`, `track_id` | 0, 1 | Detection within the frame and track within the video |
-| `bbox`, `bbox_score` | [63.40, 123.97, 343.70, 656.50], 0.9937 | Left, top, right, bottom in pixels and detection score |
-| `velocity`, `echo_r` | [−0.019, 0.368], 0.99999 | Box center displacement per frame in image pixels and structural correlation |
-| `keypoint`, `keypoint_name` | 10, `right_wrist` | Global point index and anatomical name |
-| `keypoint_type`, `side` | `general/pose`, `right` | Structural group and anatomical side |
-| `x`, `y` | 316.227, 632.924 | Original image position in pixels |
-| `x_tilde`, `y_tilde` | +1.121, −0.927 | Stored Cartesian position in shoulder widths |
-| `confidence`, `visibility` | 0.6445, 0.5102 | Per-point model scores |
-| `link_id`, `start_keypoint`, `end_keypoint` | 11, 8, 10 | Right elbow to right wrist in `skeleton_links` |
+| `video` | Headstand (alias) | Source MP4 filename. The alias is used here for readability. |
+| `sha256` | Omitted here | SHA-256 digest of the input file. |
+| `frame` | 214 | Zero-based frame index within the video. |
+| `seconds` | 7.1513 | Presentation time in seconds. |
+| `width` | 478 | Image width in pixels. |
+| `height` | 850 | Image height in pixels. |
+| `people` | 1 | Number of retained detections in this frame. |
+| `threshold` | 0.60 | Minimum person detector score. |
+| `max_people` | 0 | Maximum detections per frame. Zero removes the cap. |
 
-`frame_index` records input provenance and detector settings. `frames` stores pose arrays. `keypoints` joins these arrays to `keypoint_dictionary`. The `coordinates` entry in `s2d_metadata` identifies the convention as `shoulder_midpoint_y_up_v1`. The optional coordinate macro returns additional fields for the requested basis.
+#### Detection and tracking
+
+Each row of `frames` describes one person detected in one frame.
+
+| Field | Example | Meaning |
+|---|---|---|
+| `person_id` | 0 | Zero-based detection index within this frame. |
+| `track_id` | 1 | Identifier linking detections across frames of this video. |
+| `bbox` | [63.40, 123.97, 343.70, 656.50] | Left, top, right and bottom edges of the detection box in image pixels. |
+| `bbox_score` | 0.9937 | Detector score for the person box. |
+| `velocity` | [−0.019, +0.368] | Change in box center [Δx, Δy] divided by the number of frames since the previous match, in pixels per frame. Right and down are positive. A new track starts at [0, 0]. |
+| `echo_r` | 0.99999 | Unitless Pearson correlation between corresponding pairwise body-point distances in the previous and current poses. Ranges from −1 to +1. A new track or an undefined correlation yields NULL. |
+
+**Reading this match.** From frame 213 to 214, the box center moved 0.019 pixels left and 0.368 pixels down. The relative pattern of distances between body points stayed almost identical. A person can move quickly while holding the same pose and still have an `echo_r` close to +1.
+
+The [tracker](../../pipeline/echo_pattern/echo.py) uses the **previous** velocity to predict the next box. It compares box overlap, center distance and pose similarity to assign detections. After a match, it updates velocity from the two observed centers. Neither measure is computed from the other. See the [tracking guide](tracking.md) for point selection and missing correlations.
+
+#### Right wrist
+
+The `keypoints` view expands each pose into 133 rows using `keypoint_dictionary`. This row describes the right wrist of track 1.
+
+| Field | Example | Meaning |
+|---|---|---|
+| `keypoint` | 10 | Zero-based COCO WholeBody point index. |
+| `keypoint_name` | `right_wrist` | Anatomical name. |
+| `keypoint_type` | `general/pose` | Anatomical group. |
+| `side` | `right` | Anatomical side of the person. |
+| `x` | 316.227 | Pixels right of the image origin. |
+| `y` | 632.924 | Pixels below the image origin. |
+| `x_tilde` | +1.121 | Horizontal displacement from the shoulder midpoint in shoulder widths, positive right. |
+| `y_tilde` | −0.927 | Vertical displacement from the shoulder midpoint in shoulder widths, positive up. |
+| `confidence` | 0.6445 | Model score for the estimated point location. |
+| `visibility` | 0.5102 | Model score for point visibility. |
+
+#### Skeleton and dataset settings
+
+The right forearm is defined once in `skeleton_links` and shared across frames.
+
+| Field | Example | Meaning |
+|---|---|---|
+| `link_id` | 11 | Identifier of the skeleton connection. |
+| `start_keypoint` | 8 | Right elbow. |
+| `end_keypoint` | 10 | Right wrist. |
+
+The `s2d_metadata` table stores dataset settings as name–value pairs.
+
+| Name | Stored value | Meaning |
+|---|---|---|
+| `coordinates` | `shoulder_midpoint_y_up_v1` | Stored [coordinate convention](mathematics.md). |
+| `min_track_frames` | 5 | Minimum observed frames per retained track. |
+| `track_evidence` | `both_shoulders_0.30` | Track confirmation requires both shoulders to meet the 0.30 score threshold together. |
 
 The original recordings are available **by specific request**, subject to individual review. They are excluded from this repository. The photographic content of this screenshot is outside the software license. Use [the synthetic clip](#from-an-mp4-to-studio) for automated tests and reproducible runs.
