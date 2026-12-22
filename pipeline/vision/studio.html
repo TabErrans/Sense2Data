@@ -40,7 +40,18 @@ em{color:var(--amber);font:600 19px system-ui}#play{background:var(--mint);color
  .display-options label:last-child{padding-top:0}
 }
 @media(max-width:720px){.pair{grid-template-columns:minmax(0,1fr)}.controls label,#segments label,header>*{min-width:0;max-width:100%}}
+dialog{background:#111b27;color:#edf2f7;border:1px solid #40536a;border-radius:12px;width:min(410px,94vw)}
+dialog::backdrop{background:#0b1119cc}
+dialog input{display:block;width:100%;margin:8px 0 16px;padding:8px;background:#182433;border:1px solid #40536a}
+#unlockError{color:var(--amber)}
 </style>
+<dialog id="unlock"><form id="unlockForm" autocomplete="off">
+<h2>Unlock photos</h2>
+<label>Choose photos.s2d<input type="file" id="archiveFile" accept=".s2d" required></label>
+<label>Passphrase<input type="password" id="pass" autocomplete="off" required></label>
+<p id="unlockError" role="alert"></p>
+<button type="submit" id="unlockSubmit">Unlock</button> <button type="button" id="cancelUnlock">Cancel</button>
+</form></dialog>
 <main>
 <header><h1><span>S2D</span> Studio</h1><b id="echoValue" hidden></b><label id="tracklabel">Track<select id="track"></select></label><select id="video" aria-label="Video"></select></header>
 <div class="controls">
@@ -52,7 +63,7 @@ em{color:var(--amber);font:600 19px system-ui}#play{background:var(--mint);color
 <div class="row" id="custom" hidden></div>
 <div class="row" id="segments">
 <label>Period · detected people <select id="segment"></select></label>
-<small id="coverage"></small></div>
+<button id="lock" hidden>Unlock photos</button><button id="chooseFrames">Choose frames folder</button><input id="frameFiles" type="file" webkitdirectory multiple hidden><small id="coverage"></small></div>
 <div class="workspace">
 <aside aria-label="Display options">
 <div class="bar">Display</div>
@@ -92,7 +103,7 @@ The orange arc measures angle ABC at B. The chart shows raw 2D angles in degrees
 </script>
 <script>
 "use strict";
-const $=id=>document.getElementById(id),{videos,names,links:rawLinks,multi}=JSON.parse($("source").textContent);
+const $=id=>document.getElementById(id),{videos,names,links:rawLinks,multi,archive}=JSON.parse($("source").textContent);
 const links=rawLinks.filter(([a,b])=>!([3,4].includes(Math.min(a,b)) && Math.abs(a-b)===2));
 const mint="#63e2c6",amber="#ffbc69",ink="#e5edf6",muted="#ceddec",grid="#283747";
 const pairs=[[6,8,10],[5,7,9],[8,6,12],[7,5,11],[12,14,16],[11,13,15]];
@@ -266,6 +277,7 @@ function render(){
  if(multi)text("echoValue","Echo r · "+fmt(entry(index)?.[2],5));
  if(multi&&displayId)text("inspect","IP"+displayId+" · "+$("inspect").textContent+" · "+Object.keys(video.index[index]).length+" detected");
  const warnings=[];
+ if(locked())warnings.push("Photos locked");
  if(video.private)warnings.push("Privacy · selected tracks only, photo hidden");
  if($("photo").checked&&photoIndex===index&&!photo)warnings.push("Photo unavailable");
  if(index>=video.processed){
@@ -283,13 +295,78 @@ function render(){
  text("warn",warnings.join(" · "));
  $("num").value=$("scrub").value=index;
 }
-function show(i){
+let photoKey=null,archiveFile=null;
+$("chooseFrames").hidden=!!archive;
+$("lock").hidden=!archive;
+const locked=()=>!!video.photos&&!photoKey;
+async function decryptFrame(file,key,label,[offset,size]){
+ const bytes=await file.slice(offset,offset+size).arrayBuffer();
+ return crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(label)},key,bytes.slice(12));
+}
+function resetPhotos(){
+ generation++;photo=null;photoIndex=-1;loading=false;
+ $("photo").disabled=video.private||locked();
+ $("photo").checked=!$("photo").disabled;
+ $("lock").textContent=photoKey?"Lock photos":"Unlock photos";
+ show(index)
+}
+function lockPhotos(){photoKey=null;archiveFile=null;resetPhotos()}
+$("lock").onclick=()=>{
+ if(photoKey)return lockPhotos();
+ stop();$("unlockError").textContent="";$("pass").value="";$("unlock").showModal()
+};
+$("cancelUnlock").onclick=()=>$("unlock").close();
+$("unlock").onclose=()=>{$("pass").value="";$("archiveFile").value=""};
+$("unlockForm").onsubmit=async e=>{
+ e.preventDefault();
+ const file=$("archiveFile").files[0],pass=new TextEncoder().encode($("pass").value);
+ $("pass").value="";$("unlockSubmit").disabled=true;
+ try{
+  const material=await crypto.subtle.importKey("raw",pass,"PBKDF2",false,["deriveKey"]);
+  pass.fill(0);
+  const salt=Uint8Array.from(archive.salt.match(/../g),s=>parseInt(s,16));
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["decrypt"]);
+  await decryptFrame(file,key,"S2D photos v1",archive.check);
+  if(!$("unlock").open)return;
+  archiveFile=file;photoKey=key;$("unlock").close();resetPhotos()
+ }catch{$("unlockError").textContent="Check the passphrase and the photos.s2d file."}
+ finally{pass.fill(0);$("unlockSubmit").disabled=false}
+};
+if(archive)window.addEventListener("pagehide",lockPhotos);
+let frameFiles=null;
+$("chooseFrames").onclick=()=>$("frameFiles").click();
+$("frameFiles").onchange=()=>{
+ const files=new Map();
+ for(const file of $("frameFiles").files){
+   const parts=file.webkitRelativePath.split("/");
+   if(parts.length>=2&&/^\d{6}\.png$/i.test(file.name))files.set(parts.slice(-2).join("/"),file);
+ }
+ if(!videos.some(v=>files.has(v.stem+"/000000.png"))){
+   text("warn","Choose the frames folder containing the video subfolders.");return
+ }
+ frameFiles=files;generation++;photo=null;photoIndex=-1;loading=false;
+ if(!video.private)$("photo").checked=true;
+ show(index)
+};
+async function show(i){
  index=Math.max(0,Math.min(count-1,Math.round(i)));
+ if(locked()){render();return}
  if(video.private||!playing||!$("photo").checked||photoIndex===index)render();
  if(video.private||!$("photo").checked||photoIndex===index||loading)return;
  const img=new Image(),wanted=index,token=generation;loading=true;
- img.onload=img.onerror=()=>{if(token!==generation)return;loading=false;photoIndex=wanted;photo=img.naturalWidth?img:null;if(index!==wanted)show(index);else render()};
- img.src="frames/"+encodeURIComponent(video.stem)+"/"+String(wanted).padStart(6,"0")+".png"
+ const name=String(wanted).padStart(6,"0")+".png",file=frameFiles?.get(video.stem+"/"+name);
+ let blob=file;
+ if(video.photos){
+   try{
+     const bytes=await decryptFrame(archiveFile,photoKey,video.name+"/"+wanted,video.photos[wanted]);
+     if(token!==generation)return;
+     blob=new Blob([bytes],{type:"image/png"})
+   }catch{if(token===generation){loading=false;photoIndex=wanted;photo=null;render()}return}
+ }
+ const url=blob?URL.createObjectURL(blob):null;
+ img.onload=img.onerror=()=>{if(url)URL.revokeObjectURL(url);if(token!==generation)return;loading=false;photoIndex=wanted;photo=img.naturalWidth?img:null;if(index!==wanted)show(index);else render()};
+ if(frameFiles&&!file){img.onerror();return}
+ img.src=url||"frames/"+encodeURIComponent(video.stem)+"/"+name
 }
 let ranges=[];
 function segments(){
@@ -317,10 +394,10 @@ function recalc(){
 function stop(){playing=false;text("play","Play")}
 function change(i){
  stop();generation++;photoIndex=-1;loading=false;video=videos[+$("video").value];
- $("photo").disabled=video.private;
- if(video.private){photo=null;$("photo").checked=false}
+ $("photo").disabled=video.private||locked();
+ if(video.private||locked()){photo=null;$("photo").checked=false}
  else if($("photo").dataset.private==="1")$("photo").checked=true;
- $("photo").dataset.private=video.private?"1":"0";
+ $("photo").dataset.private=video.private||locked()?"1":"0";
  db=new DataView(Uint8Array.from(atob(video.data),c=>c.charCodeAt(0)).buffer);count=video.timeline.length;
  $("tracklabel").hidden=!multi;
  const tracks=new Map();
@@ -350,7 +427,7 @@ for(let c of [$("left"),$("right")])c.onclick=e=>{
  const hit=c.pick.map(([p,i])=>[len(delta(p,[e.offsetX,e.offsetY])),i]).sort((a,b)=>a[0]-b[0])[0];
  if(hit&&hit[0]<16){$(e.shiftKey?"origin":"point").value=hit[1];render()}
 };
-document.onkeydown=e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;
+document.onkeydown=e=>{if($("unlock").open)return;if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;
  if(e.code==="Space"){e.preventDefault();play()}else if(e.key==="ArrowLeft")seek(index-1);else if(e.key==="ArrowRight")seek(index+1)};
 if(multi)$("video").value=Math.max(0,videos.findIndex(v=>v.index.some(d=>Object.keys(d).length>1)));change(multi?1:369);window.addEventListener("resize",render)
 </script></html>

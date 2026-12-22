@@ -36,7 +36,7 @@ def open_data(path):
     raise RuntimeError("Database is changing. Retry the read")
 
 
-db = open_data(Path("/output/databases") / sys.argv[1])
+db = open_data(Path(sys.argv[1]))
 multi = "frame_index" in {r[0] for r in db.execute("SHOW TABLES").fetchall()}
 src = "frame_index" if multi else "frames"
 names = db.execute("SELECT keypoint_name FROM keypoint_dictionary ORDER BY keypoint").fetchall()
@@ -44,9 +44,6 @@ links = db.execute("SELECT start_keypoint,end_keypoint FROM skeleton_links ORDER
 videos = db.execute(f"SELECT DISTINCT video FROM {src} ORDER BY video").fetchall()
 if len(names) != 133 or not videos:
     raise ValueError("Expected a COCO WholeBody batch")
-original = None
-if multi and Path("/output/databases/poses.duckdb").is_file():
-    original = duckdb.connect("/output/databases/poses.duckdb", read_only=True)
 privacy = Path("/output/pose_only.txt")
 if not privacy.exists():
     privacy = Path("/output/solo_pose.txt")
@@ -64,12 +61,7 @@ for (name,) in videos:
     if any(i != r[0] or r[1] is None for i, r in enumerate(timeline)):
         raise ValueError(f"Incomplete timeline in {name}")
     processed = len(timeline)
-    if original:
-        digest = db.execute("SELECT sha256 FROM frame_index WHERE video=? LIMIT 1", [name]).fetchone()[0]
-        full = original.execute("""SELECT frame,seconds,width,height FROM frames
-                                   WHERE video=? AND sha256=? ORDER BY frame""", [name,digest]).fetchall()
-        if full[:processed] == timeline and all(i == r[0] and r[1] is not None for i,r in enumerate(full)):
-            timeline = full
+    digest = db.execute(f"SELECT sha256 FROM {src} WHERE video=? LIMIT 1", [name]).fetchone()[0]
     payload = bytearray()
     index = [{} for _ in timeline]
     tracking = "track_id,bbox,echo_r" if multi else "1,NULL,NULL"
@@ -82,7 +74,7 @@ for (name,) in videos:
             raise ValueError(f"Missing visibility in {name}, frame {i}")
         index[i][track] = [len(payload), box, echo]
         payload.extend(struct.pack("<532f", *x, *y, *score, *vis))
-    series.append(dict(name=name, private=name in hidden, processed=processed, stem=Path(name).stem, timeline=timeline, index=index,
+    series.append(dict(name=name, sha256=digest, private=name in hidden, processed=processed, stem=Path(name).stem, timeline=timeline, index=index,
                        data=base64.b64encode(payload).decode("ascii")))
 if not series:
     raise ValueError("No videos available for this mode")

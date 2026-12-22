@@ -10,7 +10,7 @@ The dataset keeps the original measurements separate from the choice of coordina
 
 ![Hopper receives MP4 files, MMPose estimates poses, Hecho Pattern supports tracking, an affine transform precedes DuckDB storage and Studio displays motion](docs/images/workflow.svg)
 
-[Quick start](#quick-start) · [Tracking experiment](#tracking-experiment) · [Linear algebra](#linear-algebra) · [Vision](pipeline/vision/README.md) · [Licensing](#licensing)
+[Quick start](#quick-start) · [Studio guide](#using-s2d-studio) · [Video tutorial](docs/videos/studio-tour.mp4) · [Tracking experiment](#tracking-experiment) · [Linear algebra](#linear-algebra) · [Vision](pipeline/vision/README.md) · [Licensing](#licensing)
 
 ## Repository layout
 
@@ -32,21 +32,45 @@ podman --version
 
 The CPU image is `localhost/s2d-vision:cpu`. Initial downloads include RTMPose-X (~227 MB) and the multi-person detector (~78 MB). Downloads are checked against SHA-256 digests and stored in `s2d-x-test` and `s2d-detector`. See the [dependency inventory](docs/text/dependencies.md).
 
-Place your own MP4 files in `pipeline/hopper/`. Git ignores everything in this folder except the bundled synthetic clip, `reach.mp4`. Keep that filename reserved for the demo. Podman mounts the input directory read-only and uses private SELinux labels (`:Z`). Inference runs offline.
+Place your own MP4 files in `pipeline/hopper/`. Only the synthetic input is tracked by Git. The local climbing excerpt is optional. Reserve `reach.mp4` and `climb.mp4` for the two demonstration inputs. Podman mounts the input directory read-only and uses private SELinux labels (`:Z`). Inference runs offline.
 
 ```sh
 ./execution_scripts/process.sh --limit 40 --png --overlay
 ./execution_scripts/studio.sh
 ```
 
-Open `output/studio/s2d_studio.html` in Firefox. Use `--no-open` to generate it without launching a browser. The HTML embeds pose data and loads clean PNGs from `output/studio/frames/`. Keep them together. Personal recordings and generated outputs are excluded from Git. Treat both as private.
+## Using S2D Studio
 
-| Studio label | Meaning |
-|---|---|
-| IP | A track within one video. The same color identifies its box and angle curve. A track can change identity. |
-| T | A consecutive period with a constant detection count, including zero. A simultaneous entry and exit can leave the count unchanged. |
+**[Watch the 19-second walkthrough](docs/videos/studio-tour.mp4)** · The recording uses only the synthetic clip. If GitHub shows a download button, save the MP4 and open it locally.
 
-Use the arrow keys to step through frames and Space to play. Select a track to inspect it. Missing measurements leave gaps. The **Keypoints** control reveals individual markers. Studio omits ear-to-shoulder lines while retaining the anatomical dictionary.
+1. Run `./execution_scripts/studio.sh`. On a desktop with Zenity, choose a trusted S2D DuckDB file. Cancel to leave the last snapshot untouched. Only the chosen database supplies observations.
+2. Select a video and a **Track**. Choose **Right elbow** and inspect **10 · right_wrist**. Switch on **Keypoints** and **Trail** to follow the wrist over the last 30 frames.
+3. Press **Play** or Space. Use the speed selector beside Play, the arrow keys for individual frames, or click the angle curve to jump to a time. The vertical line marks the current frame.
+4. Compare the pixel view on the left with the shoulder-centered view on the right. Click a marker to inspect it or Shift-click to set the origin. Display settings leave the database unchanged.
+
+**Which person am I seeing?** An IP is a track within a single video. Its color links the box and angle curve. A track can change identity. A period (T) groups consecutive frames with the same detection count, including zero. Simultaneous arrivals and departures may leave the count unchanged.
+
+- When your selected IP disappears and one other person is visible, **Preview** names that person. Studio keeps the selected curve and resumes the original IP when it returns.
+- If several people are visible, choose an IP shown on the image using **Track** or its colored button above the timeline. Selecting a visible IP keeps the current frame. Selecting an absent IP jumps to its first observation.
+- With no detections, the timeline remains available. Missing measurements leave gaps. Lower **Minimum visibility** to inspect weaker estimates.
+
+For a specific file, run `./execution_scripts/studio.sh --database output/databases/poses_multi.duckdb`. Without Zenity or with `--no-open`, the default is `poses_multi.duckdb`. Each run replaces the local snapshot at `output/studio/s2d_studio.html`. Refresh Firefox after regeneration.
+
+**Photos are optional.** Studio looks for `frames/<video stem>/000000.png` beside the HTML. Use **Choose frames folder** to select another matching directory of PNGs. Confirm that the images match your recording. The skeleton and measurements work without photographs.
+
+### Sharing a protected copy
+
+The working folder contains unencrypted images. Keep it private. To build a separate copy from the completed default database, run:
+
+```sh
+./execution_scripts/package.sh
+```
+
+This optional export uses Node.js 22, Zenity and FFmpeg on the host. Enter a unique passphrase twice in the local dialogs. The command creates a new `output/share-*` directory. Only its contents are intended for sharing after review.
+
+- Open `s2d_studio.html` in Firefox. Only `reach.mp4` and the optional `climb.mp4` have open images when included in the database with matching source hashes. The climbing excerpt covers source frames 592–741 inclusive, renumbered 0–149, without audio.
+- For other recordings, click **Unlock photos**, select the accompanying `photos.s2d` file and enter the passphrase. **Lock photos** clears access. Reopening the page requires unlocking again. Studio stores no passphrase. Send it through a separate channel.
+- Only private frame images are encrypted. The HTML exposes filenames, source hashes, keypoints, timestamps and trajectories. The package excludes the original recordings, overlays, local cache and DuckDB. Review disclosure of motion data before sharing.
 
 ## From an MP4 to Studio
 

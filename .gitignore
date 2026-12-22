@@ -16,3 +16,5 @@ __pycache__/
 
 /R/
 *.[Rr]
+
+!/docs/videos/studio-tour.mp4
