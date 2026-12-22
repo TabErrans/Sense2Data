@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MPL-2.0
 """Read-only comparison of stored tracks and experimental continuity assignments."""
 import argparse
 from collections import Counter

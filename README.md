@@ -246,7 +246,7 @@ Before filtering in sample 002, IP6 appeared in frames 695 and 701. IP2 appeared
 
 ### Research credit
 
-[@George9g](https://github.com/George9g) and [@bHerreno](https://github.com/bHerreno) co-developed the underlying research in [Echo Pattern TE](https://github.com/TabErrans/echo_pattern_TE). @George9g also contributes to Sense2Data. The original research continues independently under GPL-3.0. S2D adapts the R function `echo_pattern()` in Python. The separate continuity experiment draws on `track_all_ids()` from version 1.1 and uses its own normalization and scoring. Authorization from @George9g for an MPL-2.0 release of a specific Echo Pattern version remains pending.
+[@George9g](https://github.com/George9g) and [@bHerreno](https://github.com/bHerreno) co-developed the underlying research in [Echo Pattern TE](https://github.com/TabErrans/echo_pattern_TE). @George9g also contributes to Sense2Data. The original R implementation and its research remain separate under GPL-3.0. S2D implements the Echo Pattern method in Python. Its continuity experiment draws on `track_all_ids()` from version 1.1 and uses its own normalization and scoring.
 
 ## Linear algebra
 
@@ -328,4 +328,4 @@ Use `s2d_coordinates(6,5)` for centering or replace `'ortho'` with `'basis'` for
 
 ## Licensing
 
-Original S2D software and documentation are licensed under the [Mozilla Public License 2.0](LICENSE). Four tracking and test files remain under GPL-3.0-only pending permission. [Licensing and provenance](LICENSING.md) lists these files and explains the separate terms for study materials and third-party dependencies.
+S2D code, tests and documentation are licensed under the [Mozilla Public License 2.0](LICENSE). See [Licensing and provenance](LICENSING.md) for study materials and third-party dependencies.

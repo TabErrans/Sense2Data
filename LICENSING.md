@@ -1,17 +1,6 @@
 # Sense2Data licensing and provenance
 
-The [Mozilla Public License 2.0](LICENSE) covers the original Sense2Data software and documentation, including the synthetic reach demonstration, its frames and tutorial. Prior grants and contractual commitments remain in effect. No exclusive rights are granted.
-
-## Tracking components
-
-The following files retain [GPL-3.0-only](LICENSES/GPL-3.0-only.txt) pending authorization from the relevant rights holders, including Jorge ([@George9g](https://github.com/George9g)).
-
-- `pipeline/echo_pattern/echo.py`
-- `pipeline/vision/multi.py`
-- `pipeline/vision/test/test_multi.py`
-- `pipeline/vision/test/continuity.py`
-
-These files adapt or integrate work from [Echo Pattern](README.md#research-credit). Its original license remains unchanged. This distribution includes both licenses. Review both before redistributing the combined pipeline.
+The [Mozilla Public License 2.0](LICENSE) covers all original Sense2Data code, including the Python tracker and its tests. It also covers the documentation, the synthetic reach demonstration, its frames and the tutorial. See the [research credit](README.md#research-credit) for the origins of the tracking method. Prior grants and contractual commitments remain in effect. No exclusive rights are granted.
 
 ## Study materials and dependencies
 

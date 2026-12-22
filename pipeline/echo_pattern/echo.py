@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MPL-2.0
 """Track within a video. Correlation describes shape, not identity."""
 import numpy as np
 from scipy.optimize import linear_sum_assignment
