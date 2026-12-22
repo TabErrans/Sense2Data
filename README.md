@@ -2,6 +2,26 @@
 
 Sense2Data (S2D) explores how to turn signals such as video and audio into research datasets. The central question is what we can measure from a recording and how to keep each measurement linked to its source and time.
 
+## Quick start
+
+Run both commands from the repository root on Linux x86_64 with rootless Podman. The first install needs internet access.
+
+### 1. Install
+
+```sh
+./execution_scripts/process.sh --install
+```
+
+### 2. Test
+
+```sh
+./execution_scripts/process.sh --test
+```
+
+The synthetic tests run offline inside the container. Look for `OK` at the end of the test summary.
+
+[Open the included study](#explore-the-included-study) · [Process your own videos](#process-your-own-videos)
+
 ## First application · Human motion from video
 
 The first release focuses on vision. S2D estimates 133 COCO WholeBody keypoints for each detected person in each video frame and writes the observations directly to DuckDB. Each observation includes pixel and body-centered coordinates, confidence and visibility. Tracking links detections across frames.
@@ -19,7 +39,7 @@ The dataset keeps the original measurements separate from the choice of coordina
 - `output/` includes the reviewed study snapshot alongside ignored local processing results.
 - `docs/` contains documentation, figures and the coordinate reference.
 
-## Quick start
+## Run S2D
 
 ### Explore the included study
 
@@ -28,15 +48,6 @@ With Node.js 22 and Firefox installed, run `./execution_scripts/studio.sh --serv
 The [study database](output/databases/study.duckdb) contains 1,008,539 keypoint observations across seven videos. Open it read-only for analysis. To rebuild the viewer from this database with Podman, run `./execution_scripts/studio.sh --database output/databases/study.duckdb`. New processing runs use a separate working database, `output/databases/poses_multi.duckdb`.
 
 ### Process your own videos
-
-Run these commands from the repository root on Linux x86_64 with rootless Podman.
-The first installation needs internet access. Python and the inference dependencies run inside the container.
-
-```sh
-podman --version
-./execution_scripts/process.sh --install
-./execution_scripts/process.sh --test
-```
 
 The CPU image is `localhost/s2d-vision:cpu`. Initial downloads include RTMPose-X (~227 MB) and the multi-person detector (~78 MB). Downloads are checked against SHA-256 digests and stored in `s2d-x-test` and `s2d-detector`. See the [dependency inventory](docs/text/dependencies.md).
 
