@@ -22,7 +22,7 @@ Run both commands from the repository root on Linux x86_64 with rootless Podman.
 ./execution_scripts/process.sh --test
 ```
 
-The synthetic tests run offline. A successful run ends with `OK` in the test summary.
+The synthetic tests run offline. A successful run ends with `OK`. Open a [CI run](https://github.com/TabErrans/Sense2Data/actions/workflows/ci.yml) to see three poses and wrist coordinates. Download `reach-study` for Studio and DuckDB within seven days.
 
 ### 3. Process your own videos
 

@@ -27,7 +27,7 @@ The installed image occupies about 2.46 GB excluding weights. Network transfer s
 
 `./execution_scripts/process.sh --install` prepares both models. Subsequent runs reuse cached layers and weights. Rebuilding without a cache or losing a volume may require internet access. Inference and Studio generation run offline. Regenerate the viewer when the database changes.
 
-Batch inference uses PyTorch. MMDeploy, MMDeploy Runtime, ONNX and ONNX Runtime support export tests. Tracking uses SciPy and runs without an external checkout or R installation.
+Batch inference uses PyTorch. MMDeploy, MMDeploy Runtime, ONNX and ONNX Runtime support export tests. The production tracker uses NumPy and an in-tree Hungarian solver. Only the continuity experiment uses SciPy for assignment.
 
 ## Python · 71 installed distributions
 
