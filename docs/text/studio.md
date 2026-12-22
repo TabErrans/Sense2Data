@@ -104,11 +104,9 @@ Each row of `frames` describes one person detected in one frame.
 | `bbox` | [63.40, 123.97, 343.70, 656.50] | Left, top, right and bottom edges of the detection box in image pixels. |
 | `bbox_score` | 0.9937 | Detector score for the person box. |
 | `velocity` | [−0.019, +0.368] | Change in box center [Δx, Δy] divided by the number of frames since the previous match, in pixels per frame. Right and down are positive. A new track starts at [0, 0]. |
-| `echo_r` | 0.99999 | S2D pose similarity. Pearson correlation between two lists of within-pose distances, one per pose. Ranges from −1 to +1. A new track or an undefined correlation yields NULL. |
+| `match_distance` | 0.05354 | Mean Euclidean distance between corresponding normalized body points, in shoulder widths. Lower values indicate closer matches. NULL for a new track or fallback. |
 
-**Reading this match.** From frame 213 to 214, the box center moved 0.019 pixels left and 0.368 pixels down. The relative pattern of distances between body points stayed almost identical. A person can move quickly while holding the same pose and still have an `echo_r` close to +1.
-
-The [tracker](../../pipeline/echo_pattern/echo.py) uses the **previous** velocity to predict the next box. It compares box overlap, center distance and pose similarity to assign detections. After a match, it updates velocity from the two observed centers. Echo Pattern v1.1 uses a different metric. It averages the Euclidean distances between matching points across poses. That distance is not stored in `echo_r`. See the [tracking guide](tracking.md) for point selection and missing correlations.
+**Reading this match.** From frame 213 to 214, the box center moved 0.019 pixels left and 0.368 pixels down. Relative to the shoulders, the mean point displacement was about 5.35% of a shoulder width. The [tracker](tracking.md) uses the pose distance in its Hungarian assignment. It records box velocity separately after matching.
 
 #### Right wrist
 
@@ -141,6 +139,7 @@ The `s2d_metadata` table stores dataset settings as name–value pairs.
 
 | Name | Stored value | Meaning |
 |---|---|---|
+| `tracker` | `echo_pattern_v1.1` | Euclidean pose matching and Hungarian assignment. |
 | `coordinates` | `shoulder_midpoint_y_up_v1` | Stored [coordinate convention](mathematics.md). |
 | `min_track_frames` | 5 | Minimum observed frames per retained track. |
 | `track_evidence` | `both_shoulders_0.30` | Track confirmation requires both shoulders to meet the 0.30 score threshold together. |

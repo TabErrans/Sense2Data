@@ -6,7 +6,7 @@
 
 With Node.js 22 installed, run `./execution_scripts/studio.sh --serve`. Studio opens the included snapshot in Firefox without running inference. If Firefox is unavailable, Studio looks for Google Chrome and then Chromium. Choose **reach** for the synthetic arm movement or **climb** for the 150-frame climbing sequence. The five other recordings show skeletons and measurements with their photographs locked.
 
-The [study database](../../output/databases/study.duckdb) contains 1,008,539 keypoint observations across seven videos. Open it read-only for analysis. To rebuild the viewer from this database with Podman, run `./execution_scripts/studio.sh --database output/databases/study.duckdb`. New processing runs use a separate working database, `output/databases/poses_multi.duckdb`.
+The [study database](../../output/databases/study.duckdb) contains 1,053,094 keypoint observations across seven videos. Open it read-only for analysis. To rebuild the viewer from this database with Podman, run `./execution_scripts/studio.sh --database output/databases/study.duckdb`. New processing runs use a separate working database, `output/databases/poses_multi.duckdb`.
 
 ## Process your own videos
 
@@ -71,7 +71,7 @@ ORDER BY frame, track_id;
 SELECT video, min(people), max(people), count(*) AS frames
 FROM frame_index GROUP BY video;
 
-SELECT video, frame, seconds, person_id, track_id, bbox, bbox_score, echo_r
+SELECT video, frame, seconds, person_id, track_id, bbox, bbox_score, match_distance
 FROM frames ORDER BY video, frame, person_id LIMIT 20;
 ```
 

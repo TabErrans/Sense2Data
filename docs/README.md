@@ -11,7 +11,7 @@ Run all shell commands from the repository root.
 | Explore the results | [Studio](text/studio.md) · [Encrypted photos](text/studio.md#download-encrypted-photos) |
 | Inspect one observation | [Frame 214 and data card](text/studio.md#reading-studio-with-a-real-recording) · [DuckDB queries](text/processing.md#query-the-observations) |
 | Understand the mathematics | [Observation matrix and affine transformation](text/mathematics.md) · [Changing the basis](text/mathematics.md#optional-coordinate-systems) |
-| Evaluate identity tracking | [Tracking experiment](text/tracking.md) · [Review short tracks](text/tracking.md#reviewing-short-tracks) |
+| Evaluate identity tracking | [Echo Pattern tracking](text/tracking.md) · [Review short tracks](text/tracking.md#reviewing-short-tracks) |
 | Verify the implementation | [Vision runtime and export tests](../pipeline/vision/README.md) |
 
 ## Repository layout

@@ -7,13 +7,16 @@ import duckdb
 import numpy as np
 import torch
 
-from echo import Tracker, echo
+from echo import Tracker, hungarian
 from multi import detect, restore, schema
 
 
 def person(x):
-    return dict(box=np.array([x, 0., x+30, 60.]), quality=np.ones(17),
-                xy=np.column_stack([np.arange(17)+x, np.arange(17)**2]))
+    xy = np.column_stack([np.arange(133, dtype=float)+x, np.arange(133)**2])
+    if x > 50:
+        xy[10, 1] += 25
+    return dict(box=np.array([x, 0., x+30, 60.]), conf=np.ones(133),
+                xy=xy)
 
 
 class MultiTest(unittest.TestCase):
@@ -28,10 +31,39 @@ class MultiTest(unittest.TestCase):
         first = tracker.step(0, [person(0),person(100)])
         second = tracker.step(1, [person(98),person(2)])
         self.assertEqual([p["track"] for p in second], [2,1])
-        self.assertAlmostEqual(echo(first[0], second[1]), 1.)
+        self.assertIsNone(first[0]["match_distance"])
+        self.assertAlmostEqual(second[1]["match_distance"], 0.)
         tracker.step(2, [])
         self.assertEqual(tracker.step(3,[person(6)])[0]["track"], 1)
-        self.assertEqual(tracker.step(14,[person(6)])[0]["track"], 3)
+        self.assertEqual(tracker.step(34,[person(6)])[0]["track"], 3)
+
+    def test_hungarian(self):
+        cost = np.array([[1., 2., 9.], [2., 8., 9.]])
+        for matrix in (cost, cost.T):
+            self.assertEqual(set(hungarian(matrix)), {(0, 1), (1, 0)})
+
+    def test_mean_distance_and_recovery(self):
+        tracker = Tracker()
+        tracker.step(0, [person(0)])
+        missing = person(0)
+        missing["xy"][6] = missing["xy"][5]
+        self.assertIsNone(tracker.step(1, [missing])[0]["match_distance"])
+        current = person(0)
+        current["xy"][10] += [3, 4]
+        result = tracker.step(30, [current])[0]
+        self.assertEqual(result["track"], 1)
+        self.assertAlmostEqual(result["match_distance"], 5 / np.sqrt(122) / 23)
+        self.assertEqual(tracker.step(61, [person(0)])[0]["track"], 2)
+
+    def test_spatial_fallback(self):
+        tracker = Tracker()
+        tracker.step(0, [person(0), person(100)])
+        people = [person(99), person(1)]
+        for p in people:
+            p["xy"][6] = p["xy"][5]
+        tracker.step(1, people)
+        self.assertEqual([p["track"] for p in people], [2, 1])
+        self.assertTrue(all(p["match_distance"] is None for p in people))
 
     def test_resume(self):
         with duckdb.connect(":memory:") as db:
@@ -41,10 +73,33 @@ class MultiTest(unittest.TestCase):
             for k, x in enumerate([0,100]):
                 db.execute("""INSERT INTO frames VALUES ('v',0,?,?,?,.9,NULL,[0,0],
                            ?,?,?,?,0,320,240,NULL,NULL)""", [k,k+1,person(x)["box"].tolist(),
-                           list(range(133)),list(range(133)),[1]*133,[1]*133])
+                           *person(x)["xy"].T.tolist(),[1]*133,[1]*133])
             tracks = restore(db, "v", 1).step(1,[person(99),person(2)])
             self.assertEqual([p["track"] for p in tracks],[2,1])
             self.assertEqual(db.execute("SELECT count(*) FROM s2d_coordinates(6,5)").fetchone()[0],266)
+
+    def test_tracker_migration(self):
+        from multi import migrate_tracker
+        with duckdb.connect(":memory:") as db:
+            names = {i:f"point_{i}" for i in range(133)}
+            names.update({91:"left_hand_root", 112:"right_hand_root"})
+            meta = dict(keypoint_id2name=names, skeleton_links=[(5, 6)])
+            schema(db, meta)
+            db.execute("DROP VIEW keypoints")
+            db.execute("ALTER TABLE frames RENAME COLUMN match_distance TO echo_r")
+            db.execute("CREATE VIEW keypoints AS SELECT * FROM frames")
+            for f, order in enumerate(([0, 100], [100, 0])):
+                for j, x in enumerate(order):
+                    p = person(x)
+                    db.execute("""INSERT INTO frames VALUES ('v',?,?,?,?,1,.999,[0,0],
+                                 ?,?,?,?,0,320,240,NULL,NULL)""", [f, j, j+1, p["box"].tolist(),
+                                 *p["xy"].T.tolist(), [1]*133, [1]*133])
+            self.assertEqual(migrate_tracker(db), {("v", 1)})
+            schema(db, meta)
+            self.assertNotIn("echo_r", db.table("keypoints").columns)
+            self.assertEqual(db.execute("""SELECT track_id,match_distance FROM frames
+                                          ORDER BY frame,person_id""").fetchall(),
+                             [(1, None), (2, None), (2, 0.), (1, 0.)])
 
     def test_detector_batch(self):
         def net(_):

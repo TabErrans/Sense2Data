@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """COCO person detection, per-box RTMPose-X and temporal association."""
 import hashlib
+from itertools import groupby
 from pathlib import Path
 
 import av
@@ -12,7 +13,7 @@ from mmpose.apis import inference_topdown
 from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_320_fpn
 
 from drawing import overlay, write_png
-from echo import Tracker
+from echo import Tracker, observation
 from persistence import restore_tracks, filter_tracks
 from batch import OUT, load_model, prepare
 from coordinates import shoulder_coordinates
@@ -53,7 +54,7 @@ def detect(net, pose, image, threshold, max_people=0):
                     or not all(np.isfinite(v).all() for v in (xy, conf, vis, box))):
                 raise ValueError("Invalid prediction")
             people.append(dict(box=box.astype(float), score=float(scores[len(people)]),
-                               xy=xy, conf=conf, vis=vis, quality=np.minimum(conf, vis)))
+                               xy=xy, conf=conf, vis=vis))
     return people
 
 
@@ -61,27 +62,74 @@ def schema(db, meta):
     db.execute("""CREATE TABLE IF NOT EXISTS frame_index(
         video VARCHAR, frame INTEGER, sha256 VARCHAR, seconds DOUBLE, width INTEGER, height INTEGER,
         people INTEGER, threshold DOUBLE, PRIMARY KEY(video,frame))""")
-    db.execute("""CREATE TABLE IF NOT EXISTS frames(
-        video VARCHAR, frame INTEGER, person_id INTEGER, track_id INTEGER,
-        bbox DOUBLE[4], bbox_score DOUBLE, echo_r DOUBLE, velocity DOUBLE[2],
-        x FLOAT[133], y FLOAT[133], confidence FLOAT[133], visibility FLOAT[133],
-        seconds DOUBLE, width INTEGER, height INTEGER,
-        PRIMARY KEY(video,frame,person_id), UNIQUE(video,frame,track_id))""")
+    create_frames(db)
     if "max_people" not in db.table("frame_index").columns:
         db.execute("ALTER TABLE frame_index ADD COLUMN max_people INTEGER DEFAULT 0")
     prepare(db, meta, multi=True)
+    db.execute("INSERT OR REPLACE INTO s2d_metadata VALUES ('tracker','echo_pattern_v1.1')")
+
+
+def create_frames(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS frames(
+        video VARCHAR, frame INTEGER, person_id INTEGER, track_id INTEGER,
+        bbox DOUBLE[4], bbox_score DOUBLE, match_distance DOUBLE, velocity DOUBLE[2],
+        x FLOAT[133], y FLOAT[133], confidence FLOAT[133], visibility FLOAT[133],
+        seconds DOUBLE, width INTEGER, height INTEGER,
+        x_tilde DOUBLE[133], y_tilde DOUBLE[133],
+        PRIMARY KEY(video,frame,person_id), UNIQUE(video,frame,track_id))""")
+
+
+def saved_person(box, x, y, confidence):
+    return dict(box=np.asarray(box), xy=np.column_stack((x, y)), conf=np.asarray(confidence))
+
+
+def migrate_tracker(db):
+    """Replay legacy detections after restoring the local cache, before filtering."""
+    rows = db.execute("""SELECT video,frame,person_id,bbox,x[:23],y[:23],confidence[:23],track_id
+                         FROM frames ORDER BY video,frame,person_id""").fetchall()
+    assignments = []
+    changed = set()
+    for video, sequence in groupby(rows, lambda r: r[0]):
+        tracker = Tracker()
+        for frame, batch in groupby(sequence, lambda r: r[1]):
+            entries = list(batch)
+            if [r[2] for r in entries] != list(range(len(entries))):
+                raise ValueError("Incomplete detections. Restore the original tracking cache.")
+            people = tracker.step(frame, [saved_person(*r[3:7]) for r in entries])
+            for j, p in enumerate(people):
+                assignments.append((video, frame, j, p["track"], p["match_distance"],
+                                    p["velocity"].tolist()))
+                if p["track"] != entries[j][7]:
+                    changed.add((video, frame))
+    db.begin()
+    db.execute("""CREATE TEMP TABLE assignments(video VARCHAR, frame INT, person_id INT,
+                   track_id INT, match_distance DOUBLE, velocity DOUBLE[2])""")
+    if assignments:
+        db.executemany("INSERT INTO assignments VALUES (?,?,?,?,?,?)", assignments)
+    # Rebuild under the original uniqueness constraints. Direct ID swaps can collide.
+    db.execute("DROP VIEW IF EXISTS keypoints")
+    db.execute("ALTER TABLE frames RENAME TO previous_frames")
+    create_frames(db)
+    db.execute("""INSERT INTO frames SELECT f.video,f.frame,f.person_id,a.track_id,
+                  f.bbox,f.bbox_score,a.match_distance,a.velocity,f.x,f.y,f.confidence,
+                  f.visibility,f.seconds,f.width,f.height,f.x_tilde,f.y_tilde
+                  FROM previous_frames f JOIN assignments a USING(video,frame,person_id)""")
+    if db.execute("SELECT count(*) FROM frames").fetchone()[0] != len(rows):
+        raise ValueError("Tracking migration lost detections")
+    db.execute("DROP TABLE previous_frames")
+    db.execute("DROP TABLE assignments")
+    db.commit()
+    return changed
 
 
 def restore(db, video, next_frame):
     last = db.execute("SELECT coalesce(max(track_id),0) FROM frames WHERE video=?", [video]).fetchone()[0]
     tracker = Tracker(last)
-    rows = db.execute("""SELECT frame,track_id,bbox,velocity,x,y,confidence,visibility
-        FROM frames WHERE video=? AND frame>=?
-        QUALIFY row_number() OVER (PARTITION BY track_id ORDER BY frame DESC)=1""",
-        [video, next_frame-tracker.max_gap-1]).fetchall()
-    for i, k, box, velocity, x, y, conf, vis in rows:
-        tracker.active[k] = dict(frame=i, box=np.array(box), velocity=np.array(velocity),
-                                 xy=np.column_stack((x, y)), quality=np.minimum(conf, vis))
+    rows = db.execute("""SELECT frame,track_id,person_id,bbox,x[:23],y[:23],confidence[:23]
+        FROM frames WHERE video=? AND frame>=? ORDER BY frame,person_id""",
+        [video, next_frame-tracker.max_gap]).fetchall()
+    for i, k, j, *fields in rows:
+        tracker.remember(k, observation(saved_person(*fields), i, j))
     return tracker
 
 
@@ -134,7 +182,7 @@ def process_video(db, path, args, net, pose):
                            [video,i,digest,frame.time,frame.width,frame.height,len(people),args.threshold,args.max_people])
                 for j, p in enumerate(people):
                     db.execute("INSERT INTO frames VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                               [video,i,j,p["track"],p["box"].tolist(),p["score"],p["echo"],
+                               [video,i,j,p["track"],p["box"].tolist(),p["score"],p["match_distance"],
                                 p["velocity"].tolist(),p["xy"][:,0].tolist(),p["xy"][:,1].tolist(),
                                 p["conf"].tolist(),p["vis"].tolist(),frame.time,frame.width,frame.height, *shoulder_coordinates(*p["xy"].T)])
                 db.commit()
@@ -154,8 +202,12 @@ def run(args, files):
     (OUT / "databases").mkdir(parents=True, exist_ok=True)
     net, pose = detector(), load_model()
     with duckdb.connect(str(OUT / "databases" / "poses_multi.duckdb"), config={"threads":2}) as db:
+        changed = set()
+        if db.execute("SELECT 1 FROM information_schema.columns WHERE table_name='frames' AND column_name='echo_r'").fetchone():
+            changed.update(restore_tracks(db, OUT))
+            changed.update(migrate_tracker(db))
         schema(db, pose.dataset_meta)
-        changed = restore_tracks(db, OUT)
+        changed.update(restore_tracks(db, OUT))
         for path in files:
             process_video(db, path, args, net, pose)
         changed.update(filter_tracks(db, OUT, args.min_track_frames))

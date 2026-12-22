@@ -1,18 +1,28 @@
 [Sense2Data](../../README.md) / [Documentation](../README.md)
 
-# Tracking experiment
+# Echo Pattern v1.1 tracking
 
-## S2D study database
+S2D detects people with Faster R-CNN MobileNet V3 Large 320 FPN and estimates each pose with RTMPose-X. The [Python tracker](../../pipeline/echo_pattern/echo.py) follows the [Echo Pattern v1.1](https://github.com/TabErrans/echo_pattern_TE/blob/840b481/echo_pattern_function_v1.1.R) point comparison and the tracking rules in the R distribution’s `scripts/track_all_ids.R`.
 
-The default tracker uses Faster R-CNN MobileNet V3 Large 320 FPN and RTMPose-X. It combines overlap loss (45%), predicted center distance (35%) and structural difference (20%) in a one-to-one assignment. Tracks tolerate eight missing frames.
+## Comparing poses
 
-The [S2D tracker](../../pipeline/echo_pattern/echo.py) computes all pairwise Euclidean distances within each pose, then correlates the two distance vectors using Pearson’s r. It uses body points 0–16 with confidence and visibility of at least 0.30 in both poses. New tracks, fewer than three shared points or constant distances can yield a null `echo_r`. Missing correlations have neutral cost. Higher `echo_r` means greater structural similarity.
+For each candidate pair, S2D compares corresponding points in the `general/pose` group (indices 0–22). It uses the [shoulder-centered coordinates](mathematics.md) of each observation. Let $K$ contain the points with finite coordinates in both poses. With at least three shared points, the mean distance is
 
-## Echo Pattern v1.1
+$$
+d = \frac{1}{|K|} \sum_{k \in K} \sqrt{(\tilde x_{k,1}-\tilde x_{k,2})^2 + (\tilde y_{k,1}-\tilde y_{k,2})^2}.
+$$
 
-[Echo Pattern v1.1](https://github.com/TabErrans/echo_pattern_TE/blob/840b481/echo_pattern_function_v1.1.R) compares the same point across poses. For example, it measures the distance from the earlier right wrist to the current right wrist. It averages these Euclidean distances over matched points with finite coordinates. Smaller distances indicate closer matches.
+DuckDB stores this value as `match_distance` in shoulder widths. Zero means identical normalized positions. Smaller values indicate closer poses. Distances can exceed one. The field is NULL for new tracks and fallback assignments.
 
-The R tracking script `scripts/track_all_ids.R` requires at least three matched points for this comparison. It builds a cost matrix with a recency penalty and fallback rules, then calls [clue::solve_LSAP](https://rdrr.io/cran/clue/man/solve_LSAP.html) to find a one-to-one assignment with minimum total cost using the Hungarian method. The returned `match_distance` is distinct from S2D’s `echo_r`.
+## Assigning tracks
+
+1. Keep each track eligible for a frame difference of at most 30 since its last detection. Retain its most recent usable pose for the same maximum interval.
+2. Build the detection-by-track cost matrix. For a usable pose, the cost is $d/(1+d) + 0.05g/31$, where $g$ is the frame difference since the last detection.
+3. If the pose comparison is unavailable, substitute the pixel distance between median body positions and add 2 to the cost. The median uses finite, nonzero coordinate pairs with confidence of at least 0.20. Without spatial evidence, use $4+g/31$ plus 0.01 if the frame-local detection IDs differ.
+4. Use the Hungarian algorithm to minimize the total cost of one-to-one assignments, as in the R tracker’s [solve_LSAP](https://rdrr.io/cran/clue/man/solve_LSAP.html) call. Only detections in excess of active tracks receive new IDs. Reusing an ID does not guarantee identity across a cut or a change of people.
+5. Apply the [track filters](processing.md#full-batch-and-resumption) after association. Velocity describes box-center motion and does not enter the assignment cost.
+
+The pipeline replays stored detections when upgrading a working database that contains the older correlation field. Keep the matching local track cache for this step. The bundled study is for analysis only.
 
 ## Python continuity experiment
 
@@ -37,4 +47,4 @@ duckdb -readonly output/databases/poses_multi.duckdb < pipeline/vision/test/trac
 
 This separate diagnostic uses a three-point criterion for review only. The query flags tracks observed in fewer than five distinct frames. It also counts frames with at least three of the 17 body keypoints at or above 0.30 for both confidence and visibility. Observations need not be consecutive.
 
-Before filtering in sample 002, IP6 appeared in frames 695 and 701. IP2 appeared in 15 frames but never had three reliable points. IP1 met the point threshold in all 1,462 frames. These flags help prioritize review. Brief appearances can be genuine, and a photograph can produce a persistent detection. The query leaves all observations and track assignments intact.
+Brief appearances can be genuine, and a photograph can produce a persistent detection. The query leaves all observations and track assignments intact.

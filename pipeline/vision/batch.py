@@ -87,7 +87,7 @@ def prepare(db, meta, multi=False):
     points = Path(__file__).with_name("keypoints.sql").read_text()
     coords = Path(__file__).with_name("coordinates.sql").read_text()
     if multi:
-        points = points.replace("/*person_fields*/", "f.person_id, f.track_id, f.bbox, f.bbox_score, f.echo_r,")
+        points = points.replace("/*person_fields*/", "f.person_id, f.track_id, f.bbox, f.bbox_score, f.match_distance,")
         coords = coords.replace("/*track_field*/", "track_id,").replace("/*track_key*/", ",track_id")
     db.execute(points)
     db.execute(coords)

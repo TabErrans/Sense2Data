@@ -274,7 +274,7 @@ function render(){
  text("time",fmt(clock(index))+" s  /  "+fmt(clock(count-1))+" s");
  text("inspect",names[k]+" · confidence "+fmt(score(index,k),3)+" · visibility "+fmt(vis(index,k),3)+" · shoulder span "+fmt(f.width,1)+" px");
  $("echoValue").hidden=!multi;
- if(multi)text("echoValue","Echo r · "+fmt(entry(index)?.[2],5));
+ if(multi)text("echoValue","Match distance · "+fmt(entry(index)?.[2],5));
  if(multi&&displayId)text("inspect","IP"+displayId+" · "+$("inspect").textContent+" · "+Object.keys(video.index[index]).length+" detected");
  const warnings=[];
  if(locked())warnings.push("Photos locked");

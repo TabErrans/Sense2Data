@@ -64,15 +64,18 @@ for (name,) in videos:
     digest = db.execute(f"SELECT sha256 FROM {src} WHERE video=? LIMIT 1", [name]).fetchone()[0]
     payload = bytearray()
     index = [{} for _ in timeline]
-    tracking = "track_id,bbox,echo_r" if multi else "1,NULL,NULL"
+    tracking = "1,NULL,NULL"
+    if multi:
+        metric = "match_distance" if "match_distance" in db.table("frames").columns else "NULL"
+        tracking = "track_id,bbox," + metric
     rows = db.execute(f"""SELECT frame,{tracking},x,y,confidence,visibility FROM frames
                           WHERE video=? ORDER BY frame,2""", [name]).fetchall()
-    for i, track, box, echo, x, y, score, vis in rows:
+    for i, track, box, distance, x, y, score, vis in rows:
         if name in allowed and (not multi or track not in allowed[name]):
             continue
         if vis is None:
             raise ValueError(f"Missing visibility in {name}, frame {i}")
-        index[i][track] = [len(payload), box, echo]
+        index[i][track] = [len(payload), box, distance]
         payload.extend(struct.pack("<532f", *x, *y, *score, *vis))
     series.append(dict(name=name, sha256=digest, private=name in hidden, processed=processed, stem=Path(name).stem, timeline=timeline, index=index,
                        data=base64.b64encode(payload).decode("ascii")))
