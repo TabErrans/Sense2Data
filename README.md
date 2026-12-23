@@ -61,7 +61,7 @@ With Node.js 24 installed, run `./execution_scripts/studio.sh --serve` to explor
 
 ## Research credit
 
-[@George9g](https://github.com/George9g) and [@bHerreno](https://github.com/bHerreno) co-developed the underlying research in [Echo Pattern TE](https://github.com/TabErrans/echo_pattern_TE). @George9g also contributes to Sense2Data. The original R implementation and its research remain separate under GPL-3.0. The [S2D tracker](docs/text/tracking.md) implements Echo Pattern v1.1 in Python using mean Euclidean point distances and Hungarian assignment.
+[@George9g](https://github.com/George9g) and [@bHerreno](https://github.com/bHerreno) co-developed the underlying research in [Echo Pattern TE](https://github.com/TabErrans/echo_pattern_TE). Jorge also contributes to Sense2Data. The [S2D tracker](docs/text/tracking.md) implements Echo Pattern v1.1 in Python using mean Euclidean point distances and Hungarian assignment.
 
 ## License
 
